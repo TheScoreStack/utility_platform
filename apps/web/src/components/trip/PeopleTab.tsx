@@ -301,7 +301,7 @@ export const PeopleTab = ({
                               title="Added by name — whoever this is can claim the spot once they're on the trip"
                               style={{
                                 background: "rgba(250,204,21,0.15)",
-                                color: "#fde68a"
+                                color: "var(--orange)"
                               }}
                             >
                               Hasn&rsquo;t joined yet
@@ -446,7 +446,7 @@ export const PeopleTab = ({
                           {user.userId === currentUserId && (
                             <em
                               style={{
-                                color: "#94a3b8",
+                                color: "var(--text-2)",
                                 fontWeight: 400,
                                 marginLeft: "0.35rem"
                               }}
@@ -479,7 +479,7 @@ export const PeopleTab = ({
               style={{
                 marginTop: "1rem",
                 paddingTop: "1rem",
-                borderTop: "1px solid rgba(148,163,184,0.12)"
+                borderTop: "1px solid rgba(var(--gray-rgb), 0.12)"
               }}
             >
               <p className="ppl-panel__sub" style={{ marginBottom: "0.5rem" }}>

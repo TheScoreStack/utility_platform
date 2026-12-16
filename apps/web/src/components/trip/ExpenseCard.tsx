@@ -191,9 +191,8 @@ export const ExpenseCard = ({
       (a) =>
         Math.abs(a.amount - expense.total / Math.max(shareCount, 1)) <= 0.02
     );
-    return even
-      ? `split evenly, ${shareCount} ${shareCount === 1 ? "person" : "people"}`
-      : `${shareCount} ${shareCount === 1 ? "person" : "people"}`;
+    if (shareCount === 1) return "for 1 person";
+    return even ? `split ${shareCount} ways` : `split unevenly, ${shareCount} people`;
   })();
 
   const badges: string[] = [];
@@ -209,43 +208,29 @@ export const ExpenseCard = ({
 
   return (
     <>
-      <div className="erow">
-        <div className="erow__desc">
+      <button
+        type="button"
+        className="erow"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((open) => !open)}
+      >
+        <span className="erow__desc">
           <span className="erow__title">{expense.description}</span>
           <span className="erow__sub">
-            {expense.vendor || expense.category || formatDate(expense.createdAt)}
+            {paidByYou ? "You paid" : `${payerName.split(/\s+/)[0]} paid`}
+            {" · "}
+            {splitSummary}
           </span>
-        </div>
-        <div className="erow__payer">
-          <span className="initial" aria-hidden="true">
-            {payerName
-              .split(/\s+/)
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((part) => part[0]?.toUpperCase() ?? "")
-              .join("") || "?"}
-          </span>
-          {paidByYou ? "You paid" : `${payerName.split(/\s+/)[0]} paid`}
-        </div>
-        <div className="erow__split">{splitSummary}</div>
-        <div className="erow__amount">
+        </span>
+        <span className="erow__amount">
           {formatCurrency.format(expense.total)}
           {typeof myShare === "number" && (
             <span className="erow__share">
-              you: {formatCurrency.format(myShare)}
+              you {formatCurrency.format(myShare)}
             </span>
           )}
-        </div>
-        <button
-          type="button"
-          className="erow__more"
-          aria-expanded={expanded}
-          aria-label={expanded ? "Hide expense detail" : "Show expense detail"}
-          onClick={() => setExpanded((open) => !open)}
-        >
-          {expanded ? "\u2013" : "\u22ef"}
-        </button>
-      </div>
+        </span>
+      </button>
 
       {expanded && (
       <div className="erow__detail">
@@ -259,13 +244,13 @@ export const ExpenseCard = ({
           }}
         >
           {expense.vendor && (
-            <span className="pill" style={{ background: "rgba(59,130,246,0.14)", color: "#bfdbfe" }}>
+            <span className="pill" style={{ background: "rgba(var(--accent-rgb), 0.12)", color: "var(--accent)" }}>
               Vendor • {expense.vendor}
             </span>
           )}
           {expense.category && <CategoryBadge category={expense.category} />}
           {badges.map((badge) => (
-            <span key={badge} className="pill" style={{ background: "rgba(148,163,184,0.14)", color: "#e2e8f0" }}>
+            <span key={badge} className="pill" style={{ background: "rgba(var(--gray-rgb), 0.14)", color: "var(--text)" }}>
               {badge}
             </span>
           ))}
@@ -340,8 +325,8 @@ export const ExpenseCard = ({
                         height: "1rem",
                         borderRadius: "0.3rem",
                         border: mine
-                          ? "1px solid var(--accent, #6366f1)"
-                          : "1px solid rgba(148,163,184,0.5)",
+                          ? "1px solid var(--accent, var(--accent))"
+                          : "1px solid rgba(var(--gray-rgb), 0.5)",
                         background: mine
                           ? "var(--accent)"
                           : "transparent",
@@ -436,8 +421,8 @@ export const ExpenseCard = ({
             key={allocation.memberId}
             className="pill"
             style={{
-              background: "rgba(71,85,105,0.35)",
-              color: "#f1f5f9",
+              background: "rgba(var(--gray-rgb), 0.2)",
+              color: "var(--text)",
               display: "inline-flex",
               alignItems: "center",
               gap: "0.45rem",
@@ -559,7 +544,7 @@ export const ExpenseCard = ({
               <span
                 style={{
                   fontSize: "0.85rem",
-                  color: "#a5b4fc",
+                  color: "var(--accent)",
                   wordBreak: "break-all"
                 }}
               >

@@ -306,7 +306,7 @@ export const OverviewTab = ({
                           {isFromUser ? "You owe" : "Pays"}
                         </span>
                         <span className="ov-suggestion__name">
-                          {isFromUser ? <em style={{ fontStyle: "italic", color: "#f8fafc" }}>You</em> : fromName}
+                          {isFromUser ? <em style={{ fontStyle: "italic", color: "var(--text)" }}>You</em> : fromName}
                         </span>
                       </div>
                     </div>
@@ -404,7 +404,7 @@ export const OverviewTab = ({
                           width: `${barWidth}%`,
                           left: 0,
                           background: isZero
-                            ? "rgba(148,163,184,0.3)"
+                            ? "rgba(var(--gray-rgb), 0.3)"
                             : positive
                               ? "var(--owed)"
                               : "var(--owe)"
@@ -464,7 +464,7 @@ export const OverviewTab = ({
                         <span
                           className="pill"
                           style={{
-                            background: "rgba(56,189,248,0.16)",
+                            background: "rgba(var(--accent-rgb), 0.16)",
                             color: "#bae6fd",
                             fontSize: "0.7rem",
                             marginTop: "0.2rem"

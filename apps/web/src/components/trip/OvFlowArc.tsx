@@ -1,6 +1,6 @@
 export const OvFlowArc = ({ tone }: { tone: "owe" | "owed" | "neutral" }) => {
   const color =
-    tone === "owe" ? "#fb923c" : tone === "owed" ? "#34d399" : "#94a3b8";
+    tone === "owe" ? "#fb923c" : tone === "owed" ? "var(--green)" : "var(--text-2)";
   return (
     <svg
       viewBox="0 0 100 18"

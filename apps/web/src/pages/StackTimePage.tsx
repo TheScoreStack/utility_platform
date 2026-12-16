@@ -828,7 +828,7 @@ const StackTimePage = () => {
                               style={{
                                 flex: 1,
                                 height: `${Math.max(height, 2)}%`,
-                                background: week.hours > 0 ? "var(--accent, #6366f1)" : "var(--border, #333)",
+                                background: week.hours > 0 ? "var(--accent, var(--accent))" : "var(--border, var(--separator))",
                                 borderRadius: "2px",
                                 minWidth: "4px"
                               }}
@@ -856,7 +856,7 @@ const StackTimePage = () => {
 
                     {/* Expanded details */}
                     {expandedMember === member.userId && (
-                      <div style={{ marginTop: "1rem", borderTop: "1px solid var(--border, #333)", paddingTop: "1rem" }}>
+                      <div style={{ marginTop: "1rem", borderTop: "1px solid var(--border, var(--separator))", paddingTop: "1rem" }}>
                         <p className="muted" style={{ margin: "0 0 0.5rem", fontSize: "0.75rem" }}>
                           First Entry: {member.firstEntryDate ? formatDate(member.firstEntryDate) : "—"}
                           {" | "}Last Entry: {member.lastEntryDate ? formatDate(member.lastEntryDate) : "—"}
@@ -965,9 +965,9 @@ const StackTimePage = () => {
                             className="pill"
                             style={{
                               background: proj.isActive
-                                ? "rgba(74, 222, 128, 0.15)"
-                                : "rgba(248, 113, 113, 0.15)",
-                              color: proj.isActive ? "var(--owed)" : "#f87171"
+                                ? "rgba(var(--green-rgb), 0.15)"
+                                : "rgba(var(--red-rgb), 0.15)",
+                              color: proj.isActive ? "var(--owed)" : "var(--red)"
                             }}
                           >
                             {proj.isActive ? "Active" : "Inactive"}
@@ -1067,9 +1067,9 @@ const StackTimePage = () => {
                             className="pill"
                             style={{
                               background: member.isAdmin
-                                ? "rgba(99, 102, 241, 0.15)"
-                                : "rgba(148, 163, 184, 0.15)",
-                              color: member.isAdmin ? "#a5b4fc" : "#94a3b8"
+                                ? "rgba(var(--accent-rgb), 0.15)"
+                                : "rgba(var(--gray-rgb), 0.15)",
+                              color: member.isAdmin ? "var(--accent)" : "var(--text-2)"
                             }}
                           >
                             {member.isAdmin ? "Admin" : "Member"}

@@ -215,12 +215,52 @@ const SettlementForm = ({
       ref={formRef}
       style={{
         transition: "box-shadow 0.4s ease, background 0.4s ease",
-        boxShadow: flash ? "0 0 0 2px rgba(76,110,245,0.6)" : undefined,
-        background: flash ? "rgba(56,189,248,0.07)" : undefined,
+        boxShadow: flash ? "0 0 0 2px rgba(var(--accent-rgb), 0.6)" : undefined,
+        background: flash ? "rgba(var(--accent-rgb), 0.07)" : undefined,
         borderRadius: "0.85rem",
         padding: flash ? "0.75rem" : undefined
       }}
     >
+      {settlementSuggestions && settlementSuggestions.length > 0 && (
+        <div>
+          <p className="section-head">Suggested</p>
+          <ul className="group">
+            {settlementSuggestions.map((suggestion) => {
+              const nameOf = (id: string) =>
+                members.find((m) => m.memberId === id)?.displayName ?? id;
+              const selected =
+                suggestion.from === fromMemberId &&
+                suggestion.to === toMemberId &&
+                Number(amount) === suggestion.amount;
+              return (
+                <li key={`${suggestion.from}-${suggestion.to}-${suggestion.amount}`}>
+                  <button
+                    type="button"
+                    className="group-row group-row--link"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      handleFromChange(suggestion.from);
+                      handleToChange(suggestion.to);
+                      setAmount(String(suggestion.amount));
+                    }}
+                  >
+                    <span className="group-row__text">
+                      <span className="group-row__title">
+                        {nameOf(suggestion.from)} → {nameOf(suggestion.to)}
+                      </span>
+                    </span>
+                    <span className="group-row__value">
+                      {balanceFormatter.format(suggestion.amount)}
+                    </span>
+                    {selected && <span className="settle-check" aria-hidden="true">✓</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       <div className="input-group">
         <label>From</label>
         <select value={fromMemberId} onChange={(event) => handleFromChange(event.target.value)}>
@@ -277,8 +317,7 @@ const SettlementForm = ({
             Suggested: {balanceFormatter.format(matchingSuggestion.amount)}
             <button
               type="button"
-              className="secondary"
-              style={{ padding: "0.2rem 0.5rem" }}
+              className="button-plain"
               onClick={() => setAmount(String(matchingSuggestion.amount))}
             >
               Use this
@@ -293,14 +332,14 @@ const SettlementForm = ({
       </div>
 
       {availableMethodEntries.length > 0 ? (
-        <div className="card" style={{ padding: "0.75rem", background: "var(--inset)", border: "1px solid rgba(148,163,184,0.1)" }}>
+        <div className="card" style={{ padding: "0.75rem", background: "var(--inset)", border: "1px solid rgba(var(--gray-rgb), 0.1)" }}>
           <p style={{ margin: "0 0 0.25rem", fontWeight: 600 }}>Pay {members.find((m) => m.memberId === toMemberId)?.displayName ?? "member"} via:</p>
-          <ul style={{ margin: 0, paddingLeft: "1.1rem", color: "#e2e8f0" }}>
+          <ul style={{ margin: 0, paddingLeft: "1.1rem", color: "var(--text)" }}>
             {availableMethodEntries.map(([method, value]) => (
               <li key={method} style={{ margin: "0.15rem 0" }}>
                 <strong style={{ textTransform: "capitalize" }}>{method}:</strong> {value}
                 {payeeMethods?.primary === method && (
-                  <em style={{ color: "#a5b4fc", marginLeft: "0.35rem" }}>· preferred</em>
+                  <em style={{ color: "var(--accent)", marginLeft: "0.35rem" }}>· preferred</em>
                 )}
               </li>
             ))}
@@ -312,46 +351,12 @@ const SettlementForm = ({
         </p>
       )}
 
-      {error && <p style={{ color: "#fda4af" }}>{error}</p>}
+      {error && <p style={{ color: "var(--red)" }}>{error}</p>}
 
-      <button type="submit" className="secondary" disabled={isSubmitting}>
+      <button type="submit" className="primary settle-submit" disabled={isSubmitting}>
         {isSubmitting ? "Recording…" : "Record payment"}
       </button>
 
-      {settlementSuggestions && settlementSuggestions.length > 0 && (
-        <div className="card" style={{ padding: "0.75rem", background: "var(--inset)", border: "1px solid rgba(148,163,184,0.1)" }}>
-          <p style={{ margin: "0 0 0.5rem", fontWeight: 600 }}>Suggested payments</p>
-          <div className="list" style={{ gap: "0.5rem" }}>
-            {settlementSuggestions.map((suggestion) => (
-              <div
-                key={`${suggestion.from}-${suggestion.to}-${suggestion.amount}`}
-                className="card"
-                style={{ padding: "0.5rem 0.65rem", display: "flex", justifyContent: "space-between", alignItems: "center" }}
-              >
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                  <span>
-                    <strong>{members.find((m) => m.memberId === suggestion.from)?.displayName ?? suggestion.from}</strong>{" "}
-                    should pay{" "}
-                    <strong>{members.find((m) => m.memberId === suggestion.to)?.displayName ?? suggestion.to}</strong>
-                  </span>
-                  <span className="muted">{balanceFormatter.format(suggestion.amount)}</span>
-                </div>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    handleFromChange(suggestion.from);
-                    handleToChange(suggestion.to);
-                    setAmount(String(suggestion.amount));
-                  }}
-                >
-                  Use
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </form>
   );
 };

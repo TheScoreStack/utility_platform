@@ -591,9 +591,9 @@ const AddExpenseForm = ({
       return undefined;
     }
     if (Math.abs(allocationDelta) <= 0.01) {
-      return "#34d399";
+      return "var(--green)";
     }
-    return allocationDelta > 0 ? "#f87171" : "#facc15";
+    return allocationDelta > 0 ? "var(--red)" : "var(--orange)";
   }, [grossTotal, allocationDelta]);
 
   const resetReceiptPreview = useCallback(() => {
@@ -1425,9 +1425,9 @@ const AddExpenseForm = ({
           style={{
             transition: "box-shadow 0.4s ease, background 0.4s ease",
             boxShadow: prefillFlash
-              ? "0 0 0 2px rgba(76,110,245,0.6)"
+              ? "0 0 0 2px rgba(var(--accent-rgb), 0.6)"
               : undefined,
-            background: prefillFlash ? "rgba(56,189,248,0.06)" : undefined,
+            background: prefillFlash ? "rgba(var(--accent-rgb), 0.06)" : undefined,
             borderRadius: "0.85rem"
           }}
         >
@@ -1532,7 +1532,7 @@ const AddExpenseForm = ({
           </div>
 
           {error && (
-            <p className="qa-error" style={{ color: "#fda4af", margin: 0 }}>
+            <p className="qa-error" style={{ color: "var(--red)", margin: 0 }}>
               {error}
             </p>
           )}
@@ -1576,8 +1576,8 @@ const AddExpenseForm = ({
         ref={formRef}
         style={{
           transition: "box-shadow 0.4s ease, background 0.4s ease, padding 0.4s ease",
-          boxShadow: prefillFlash ? "0 0 0 2px rgba(76,110,245,0.6)" : undefined,
-          background: prefillFlash ? "rgba(56,189,248,0.06)" : undefined,
+          boxShadow: prefillFlash ? "0 0 0 2px rgba(var(--accent-rgb), 0.6)" : undefined,
+          background: prefillFlash ? "rgba(var(--accent-rgb), 0.06)" : undefined,
           borderRadius: "0.85rem",
           padding: prefillFlash ? "0.85rem" : undefined
         }}
@@ -1590,8 +1590,8 @@ const AddExpenseForm = ({
             justifyContent: "space-between",
             alignItems: "center",
             gap: "0.75rem",
-            border: "1px solid rgba(56,189,248,0.45)",
-            background: "rgba(56,189,248,0.08)",
+            border: "1px solid rgba(var(--accent-rgb), 0.45)",
+            background: "rgba(var(--accent-rgb), 0.08)",
             borderRadius: "0.75rem",
             padding: "0.6rem 0.85rem"
           }}
@@ -1770,7 +1770,7 @@ const AddExpenseForm = ({
       <div
         className="input-group"
         style={{
-          border: "1px dashed rgba(148,163,184,0.3)",
+          border: "1px dashed rgba(var(--gray-rgb), 0.3)",
           borderRadius: "0.75rem",
           padding: "0.75rem"
         }}
@@ -1791,7 +1791,7 @@ const AddExpenseForm = ({
             {isParsingReceipt ? "Scanning…" : "Choose receipt"}
           </button>
           {parseStatus && <span className="muted">{parseStatus}</span>}
-          {parseError && <span style={{ color: "#f87171" }}>{parseError}</span>}
+          {parseError && <span style={{ color: "var(--red)" }}>{parseError}</span>}
         </div>
         <input
           ref={liveReceiptInputRef}
@@ -1804,7 +1804,7 @@ const AddExpenseForm = ({
           <div style={{ marginTop: "0.75rem" }}>
             <div
               style={{
-                border: "1px solid rgba(148,163,184,0.14)",
+                border: "1px solid rgba(var(--gray-rgb), 0.14)",
                 borderRadius: "0.75rem",
                 padding: "0.75rem",
                 background: "var(--inset)",
@@ -1947,8 +1947,8 @@ const AddExpenseForm = ({
         <div
           role="alert"
           style={{
-            background: "rgba(254,243,199,0.2)",
-            border: "1px solid rgba(250, 204, 21, 0.6)",
+            background: "rgba(var(--orange-rgb), 0.12)",
+            border: "1px solid rgba(var(--orange-rgb), 0.6)",
             borderRadius: "0.75rem",
             padding: "0.75rem",
             marginBottom: "1rem"
@@ -1983,7 +1983,7 @@ const AddExpenseForm = ({
           style={
             showRemainderPrompt
               ? {
-                  boxShadow: "0 0 0 2px rgba(250, 204, 21, 0.25)",
+                  boxShadow: "0 0 0 2px rgba(var(--orange-rgb), 0.25)",
                   borderRadius: "0.75rem",
                   padding: "0.75rem"
                 }
@@ -2063,8 +2063,8 @@ const AddExpenseForm = ({
                     key={row.key}
                     style={{
                       border: needsPeople
-                        ? "1px solid rgba(250,204,21,0.55)"
-                        : "1px solid rgba(148,163,184,0.16)",
+                        ? "1px solid rgba(var(--orange-rgb), 0.55)"
+                        : "1px solid rgba(var(--gray-rgb), 0.16)",
                       borderRadius: "0.75rem",
                       padding: "0.75rem",
                       display: "flex",
@@ -2162,7 +2162,7 @@ const AddExpenseForm = ({
                       })}
                     </div>
                     {needsPeople && (
-                      <p style={{ margin: 0, fontSize: "0.82rem", color: "#facc15" }}>
+                      <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--orange)" }}>
                         Pick who shared this item.
                       </p>
                     )}
@@ -2242,7 +2242,7 @@ const AddExpenseForm = ({
                         {detail.extrasAmount > 0
                           ? ` + ${formatAmount(detail.extrasAmount)} extras`
                           : ""}{" "}
-                        = <strong style={{ color: "#f1f5f9" }}>{formatAmount(detail.amount)}</strong>
+                        = <strong style={{ color: "var(--text)" }}>{formatAmount(detail.amount)}</strong>
                       </span>
                     </div>
                   );
@@ -2381,7 +2381,7 @@ const AddExpenseForm = ({
                 {isFetchingReceiptUrl ? "Opening…" : "Open full size"}
               </button>
               {receiptPreviewError && (
-                <span style={{ color: "#f87171" }}>{receiptPreviewError}</span>
+                <span style={{ color: "var(--red)" }}>{receiptPreviewError}</span>
               )}
             </div>
           )}
@@ -2417,7 +2417,7 @@ const AddExpenseForm = ({
         </div>
       )}
 
-      {error && <p style={{ color: "#fda4af" }}>{error}</p>}
+      {error && <p style={{ color: "var(--red)" }}>{error}</p>}
 
       {(() => {
         const allocationOff =
@@ -2454,7 +2454,7 @@ const AddExpenseForm = ({
               style={{
                 flex: "2 1 12rem",
                 ...(blocked
-                  ? { opacity: 0.55, cursor: "not-allowed", background: "rgba(148,163,184,0.25)", color: "#e2e8f0", boxShadow: "none" }
+                  ? { opacity: 0.55, cursor: "not-allowed", background: "rgba(var(--gray-rgb), 0.25)", color: "var(--text)", boxShadow: "none" }
                   : {})
               }}
               title={
@@ -2497,7 +2497,7 @@ const AddExpenseForm = ({
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(15,23,42,0.75)",
+            background: "rgba(var(--gray-rgb), 0.12)",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -2507,12 +2507,12 @@ const AddExpenseForm = ({
         >
           <div
             style={{
-              background: "#0f172a",
+              background: "var(--bg)",
               borderRadius: "1rem",
               padding: "1.5rem",
               width: "min(420px, 100%)",
               boxShadow: "0 20px 60px rgba(0,0,0,0.35)",
-              border: "1px solid rgba(148,163,184,0.2)"
+              border: "1px solid rgba(var(--gray-rgb), 0.2)"
             }}
           >
             <h3 style={{ marginTop: 0, marginBottom: "0.75rem" }}>Confirm details</h3>
@@ -2522,7 +2522,7 @@ const AddExpenseForm = ({
             </p>
             <div
               style={{
-                border: "1px solid rgba(148,163,184,0.2)",
+                border: "1px solid rgba(var(--gray-rgb), 0.2)",
                 borderRadius: "0.75rem",
                 padding: "0.75rem",
                 marginBottom: "1rem"

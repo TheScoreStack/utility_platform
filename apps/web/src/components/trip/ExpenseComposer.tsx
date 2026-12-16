@@ -9,12 +9,13 @@
 // or repeating one hands over a prefill, and the form has to be mounted to
 // consume it.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect } from "react";
 import AddExpenseForm, {
   type CreateExpenseInput,
   type ExpensePrefill
 } from "../AddExpenseForm";
 import type { Expense, Receipt, TripMember } from "../../types";
+import { SidePanel } from "./SidePanel";
 
 interface ExpenseComposerProps {
   tripId: string;
@@ -28,8 +29,9 @@ interface ExpenseComposerProps {
   onPrefillConsumed?: () => void;
   editingExpense: Expense | null;
   onCancelEdit: () => void;
-  /** Rendered beside the trigger when the composer is closed. */
-  expenseCount: number;
+  /** Controlled by the page so the trip header owns the "Add expense" button. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
 export const ExpenseComposer = ({
@@ -44,71 +46,40 @@ export const ExpenseComposer = ({
   onPrefillConsumed,
   editingExpense,
   onCancelEdit,
-  expenseCount
+  open,
+  onOpenChange
 }: ExpenseComposerProps) => {
-  const [open, setOpen] = useState(false);
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  // Set when the composer opens itself, so we know to scroll it into view
-  // rather than leaving the user looking at an unchanged screen.
-  const shouldRevealRef = useRef(false);
-
   // Editing or repeating an expense has to open the form: the prefill is
   // consumed by an effect inside AddExpenseForm, which only runs once mounted.
   useEffect(() => {
-    if (editingExpense || prefill) {
-      setOpen((wasOpen) => {
-        if (!wasOpen) shouldRevealRef.current = true;
-        return true;
-      });
-    }
-  }, [editingExpense, prefill]);
-
-  useEffect(() => {
-    if (!open || !shouldRevealRef.current) return;
-    shouldRevealRef.current = false;
-    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [open]);
+    if (editingExpense || prefill) onOpenChange(true);
+  }, [editingExpense, prefill, onOpenChange]);
 
   const close = useCallback(() => {
-    setOpen(false);
+    onOpenChange(false);
     // Leaving the form open in "edit" mode after closing would silently keep
     // the next expense pointed at the old one.
     if (editingExpense) onCancelEdit();
-  }, [editingExpense, onCancelEdit]);
+  }, [editingExpense, onCancelEdit, onOpenChange]);
 
   // Close once the expense is actually saved, so the list is what you see next.
   const handleSubmit = useCallback(
     async (payload: CreateExpenseInput) => {
       const result = await onSubmit(payload);
-      setOpen(false);
+      onOpenChange(false);
       return result;
     },
-    [onSubmit]
+    [onSubmit, onOpenChange]
   );
 
-  if (!open) {
-    return (
-      <div className="composer__trigger">
-        <button type="button" className="primary" onClick={() => setOpen(true)}>
-          + Add expense
-        </button>
-        <span className="text-muted">
-          {expenseCount === 0
-            ? "Nothing logged yet."
-            : `${expenseCount} ${expenseCount === 1 ? "expense" : "expenses"} on this trip.`}
-        </span>
-      </div>
-    );
-  }
-
   return (
-    <div className="composer__panel" ref={panelRef}>
-      <div className="composer__head">
-        <h2>{editingExpense ? "Edit expense" : "New expense"}</h2>
-        <button type="button" className="secondary btn-sm" onClick={close}>
-          Close
-        </button>
-      </div>
+    <SidePanel
+      open={open}
+      wide
+      closeLabel="Cancel"
+      title={editingExpense ? "Edit expense" : "New expense"}
+      onClose={close}
+    >
       <AddExpenseForm
         tripId={tripId}
         members={members}
@@ -123,7 +94,7 @@ export const ExpenseComposer = ({
         editingIsDraft={Boolean(editingExpense?.draft)}
         onCancelEdit={close}
       />
-    </div>
+    </SidePanel>
   );
 };
 

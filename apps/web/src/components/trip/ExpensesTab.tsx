@@ -4,7 +4,6 @@ import { ExpenseComposer } from "./ExpenseComposer";
 import { normalizeCategoryKey, resolveExpenseCategory } from "../../lib/expenseCategories";
 import { api } from "../../lib/api";
 import { formatDate, formatDayLabel, localDayKey } from "../../lib/tripFormat";
-import { computeSettlementSuggestions } from "../../lib/settlementSuggestions";
 import { ExpenseCard, type ReceiptPreviewData } from "./ExpenseCard";
 import { ExpenseFilters } from "./ExpenseFilters";
 import { ExpensesSidebar } from "./ExpensesSidebar";
@@ -46,9 +45,13 @@ interface ExpensesTabProps {
   recurringExpenses: RecurringExpense[];
   onStopRecurring: (recurringId: string, description: string) => Promise<void>;
   stoppingRecurringId?: string;
+  composerOpen: boolean;
+  onComposerOpenChange: (open: boolean) => void;
 }
 
 export const ExpensesTab = ({
+  composerOpen,
+  onComposerOpenChange,
   receipts,
   tripId,
   members,
@@ -195,47 +198,6 @@ export const ExpensesTab = ({
     );
   }, [filteredExpenses]);
 
-  const perMemberTotals = useMemo(() => {
-    const totals = new Map<string, { paid: number; share: number }>();
-    members.forEach((member) => {
-      totals.set(member.memberId, { paid: 0, share: 0 });
-    });
-
-    filteredExpenses.forEach((expense) => {
-      const payerTotals = totals.get(expense.paidByMemberId);
-      if (payerTotals) {
-        payerTotals.paid += expense.total;
-      }
-      expense.allocations.forEach((allocation) => {
-        const entry = totals.get(allocation.memberId);
-        if (entry) {
-          entry.share += allocation.amount;
-        }
-      });
-    });
-
-    return members.map((member) => {
-      const entry = totals.get(member.memberId) ?? { paid: 0, share: 0 };
-      const net = entry.paid - entry.share;
-      return {
-        memberId: member.memberId,
-        name: membersById[member.memberId] ?? member.memberId,
-        paid: entry.paid,
-        share: entry.share,
-        net
-      };
-    });
-  }, [filteredExpenses, members, membersById]);
-
-  const suggestions = useMemo(() => {
-    const balanceRows = perMemberTotals.map((member) => ({
-      memberId: member.memberId,
-      displayName: member.name,
-      balance: Math.round(member.net * 100) / 100
-    }));
-    return computeSettlementSuggestions(balanceRows).filter((suggestion) => suggestion.amount > 0.01);
-  }, [perMemberTotals]);
-
   const filteredTotal = useMemo(
     () => filteredExpenses.reduce((sum, expense) => sum + expense.total, 0),
     [filteredExpenses]
@@ -359,11 +321,6 @@ export const ExpensesTab = ({
     setSearchTerm("");
   };
 
-  const sortedTotals = useMemo(
-    () => perMemberTotals.slice().sort((a, b) => Math.abs(b.net) - Math.abs(a.net)),
-    [perMemberTotals]
-  );
-
   const inferPreviewType = (fileName?: string) => {
     if (!fileName) return null;
     const lower = fileName.toLowerCase();
@@ -447,7 +404,8 @@ export const ExpensesTab = ({
         onPrefillConsumed={onExpensePrefillConsumed}
         editingExpense={editingExpense ?? null}
         onCancelEdit={onCancelEditExpense ?? (() => {})}
-        expenseCount={expenses.length}
+        open={composerOpen}
+        onOpenChange={onComposerOpenChange}
       />
 
       {recurringExpenses.length > 0 && (
@@ -525,7 +483,7 @@ export const ExpensesTab = ({
                       className="pill"
                       style={{
                         background: "rgba(250,204,21,0.16)",
-                        color: "#fde68a",
+                        color: "var(--orange)",
                         fontSize: "0.72rem"
                       }}
                     >
@@ -589,11 +547,14 @@ export const ExpensesTab = ({
         </section>
       )}
 
-      <section className="card">
+      <section className="expense-list">
         {expenses.length === 0 ? (
-          <p className="muted">No expenses yet.</p>
+          <div className="empty-state">
+            <p className="empty-state__title">No expenses yet</p>
+            <p className="empty-state__hint">Add the first one and balances will show up here.</p>
+          </div>
         ) : (
-          <div className="list" style={{ gap: "1.5rem" }}>
+          <div className="expense-list__body">
             <ExpenseFilters
               members={members}
               membersById={membersById}
@@ -618,8 +579,8 @@ export const ExpensesTab = ({
               <p style={{ color: "var(--danger)" }}>{viewReceiptError}</p>
             )}
 
-            <div className="stack stack--loose">
-              <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+            <div className="expense-list__days">
+              <div className="expense-list__groups">
                 {filteredExpenses.length === 0 ? (
                   <div className="empty-state">
                     <p className="empty-state__title">No matches.</p>
@@ -705,8 +666,6 @@ export const ExpensesTab = ({
               </div>
 
               <ExpensesSidebar
-                sortedTotals={sortedTotals}
-                suggestions={suggestions}
                 membersById={membersById}
                 formatCurrency={formatCurrency}
                 receipts={receipts}

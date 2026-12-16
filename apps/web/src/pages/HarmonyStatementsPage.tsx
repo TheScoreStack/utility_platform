@@ -490,8 +490,8 @@ const HarmonyStatementsPage = () => {
                             <span
                               className="pill"
                               style={{
-                                background: "rgba(248, 113, 113, 0.15)",
-                                color: "#f87171"
+                                background: "rgba(var(--red-rgb), 0.15)",
+                                color: "var(--red)"
                               }}
                             >
                               Failed

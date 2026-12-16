@@ -444,7 +444,7 @@ const HarmonyStatementReviewPage = () => {
             </div>
             <span
               className="pill"
-              style={{ background: "rgba(248, 113, 113, 0.15)", color: "#f87171" }}
+              style={{ background: "rgba(var(--red-rgb), 0.15)", color: "var(--red)" }}
             >
               Failed
             </span>
@@ -730,7 +730,7 @@ const HarmonyStatementReviewPage = () => {
                         <span
                           className="pill"
                           style={{
-                            background: "rgba(52, 211, 153, 0.14)",
+                            background: "rgba(var(--green-rgb), 0.14)",
                             color: "#6ee7b7"
                           }}
                         >
@@ -740,8 +740,8 @@ const HarmonyStatementReviewPage = () => {
                         <span
                           className="pill"
                           style={{
-                            background: "rgba(148, 163, 184, 0.16)",
-                            color: "#cbd5f5"
+                            background: "rgba(var(--gray-rgb), 0.16)",
+                            color: "var(--text-2)"
                           }}
                         >
                           Dismissed

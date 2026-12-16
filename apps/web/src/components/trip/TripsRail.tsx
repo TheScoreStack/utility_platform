@@ -9,27 +9,11 @@ import { useQuery } from "@tanstack/react-query";
 import { NavLink } from "react-router-dom";
 import { api } from "../../lib/api";
 import type { TripListResponse } from "../../types";
+import { formatTripRange } from "../../lib/tripFormat";
 
-/** Compact date for the rail. formatTripRange spells months out in full,
- *  which does not fit a 232px column. */
-const railDates = (startDate?: string, endDate?: string): string => {
-  const short = (iso?: string) => {
-    if (!iso) return "";
-    // Trip dates are plain YYYY-MM-DD; parsing them as UTC and formatting in
-    // local time can slide a day, so read the parts directly.
-    const [year, month, day] = iso.split("-").map(Number);
-    if (!year || !month || !day) return "";
-    const monthName = new Date(Date.UTC(year, month - 1, day)).toLocaleString(
-      undefined,
-      { month: "short", timeZone: "UTC" }
-    );
-    return `${day} ${monthName}`;
-  };
-  const from = short(startDate);
-  const to = short(endDate);
-  if (from && to) return from === to ? from : `${from} – ${to}`;
-  return from || to || "";
-};
+/** The rail shows dates only when a trip has them. */
+const railDates = (startDate?: string, endDate?: string): string =>
+  startDate || endDate ? formatTripRange(startDate, endDate) : "";
 
 export const TripsRail = () => {
   // Same query key as TripListPage, so the two share one fetch.
@@ -75,8 +59,8 @@ export const TripsRail = () => {
         </NavLink>
       )}
 
-      <NavLink to="/group-expenses/trips" className="rail__new">
-        + New trip
+      <NavLink to="/group-expenses/trips?new=1" className="rail__new">
+        New trip
       </NavLink>
     </nav>
   );

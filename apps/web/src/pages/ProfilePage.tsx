@@ -11,7 +11,11 @@ const emptyMethods: PaymentMethods = {
   zelle: ""
 };
 
-const ProfilePage = () => {
+interface ProfilePageProps {
+  onSignOut?: () => void;
+}
+
+const ProfilePage = ({ onSignOut }: ProfilePageProps) => {
   const queryClient = useQueryClient();
   const { user } = useAuthenticator((context) => [context.user]);
   const [methodsDraft, setMethodsDraft] = useState<PaymentMethods>(emptyMethods);
@@ -110,7 +114,7 @@ const ProfilePage = () => {
         {isLoading ? (
           <p className="muted">Loading profile…</p>
         ) : error ? (
-          <p className="muted" style={{ color: "#f87171" }}>
+          <p className="muted" style={{ color: "var(--red)" }}>
             Unable to load profile
           </p>
         ) : (
@@ -184,7 +188,7 @@ const ProfilePage = () => {
             <p
               style={{
                 margin: 0,
-                color: /fail|cannot|error|unable|invalid/i.test(message) ? "#f87171" : "var(--owed)"
+                color: /fail|cannot|error|unable|invalid/i.test(message) ? "var(--red)" : "var(--owed)"
               }}
             >
               {message}
@@ -233,7 +237,7 @@ const ProfilePage = () => {
           </span>
         </label>
         {digestMutation.isError && (
-          <p style={{ color: "#fda4af", margin: "0.6rem 0 0" }}>
+          <p style={{ color: "var(--red)", margin: "0.6rem 0 0" }}>
             {digestMutation.error instanceof ApiError
               ? digestMutation.error.message
               : "Couldn't update — try again."}
@@ -291,13 +295,20 @@ const ProfilePage = () => {
           </span>
         </label>
         {notificationPrefsMutation.isError && (
-          <p style={{ color: "#fda4af", margin: "0.6rem 0 0" }}>
+          <p style={{ color: "var(--red)", margin: "0.6rem 0 0" }}>
             {notificationPrefsMutation.error instanceof ApiError
               ? notificationPrefsMutation.error.message
               : "Couldn't update — try again."}
           </p>
         )}
       </section>
+      {onSignOut && (
+        <section className="card">
+          <button type="button" className="button-destructive" onClick={onSignOut}>
+            Sign out
+          </button>
+        </section>
+      )}
     </div>
   );
 };

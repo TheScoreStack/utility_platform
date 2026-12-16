@@ -228,7 +228,7 @@ export const ActivityTab = ({
                 <span className="act-day__date">
                   {label.primary}
                   {label.secondary && (
-                    <small style={{ fontFamily: "Inter, sans-serif", fontStyle: "normal", fontSize: "0.75rem", color: "#64748b", letterSpacing: "0.06em", textTransform: "uppercase", marginLeft: "0.55rem", fontWeight: 500 }}>
+                    <small style={{ fontFamily: "Inter, sans-serif", fontStyle: "normal", fontSize: "0.75rem", color: "var(--text-3)", letterSpacing: "0.06em", textTransform: "uppercase", marginLeft: "0.55rem", fontWeight: 500 }}>
                       {label.secondary}
                     </small>
                   )}

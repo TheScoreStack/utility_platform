@@ -1,18 +1,7 @@
 import type { TripSummary } from "../../types";
-import type { SettlementSuggestion } from "../../lib/settlementSuggestions";
 import type { ReceiptPreviewData } from "./ExpenseCard";
 
-export interface MemberTotalRow {
-  memberId: string;
-  name: string;
-  paid: number;
-  share: number;
-  net: number;
-}
-
 interface ExpensesSidebarProps {
-  sortedTotals: MemberTotalRow[];
-  suggestions: SettlementSuggestion[];
   membersById: Record<string, string>;
   formatCurrency: Intl.NumberFormat;
   receipts: TripSummary["receipts"];
@@ -26,8 +15,6 @@ interface ExpensesSidebarProps {
 }
 
 export const ExpensesSidebar = ({
-  sortedTotals,
-  suggestions,
   membersById,
   formatCurrency,
   receipts,
@@ -38,89 +25,11 @@ export const ExpensesSidebar = ({
   viewingReceiptId,
   onSetExpandedReceiptId,
   onViewReceipt
-}: ExpensesSidebarProps) => (
-  <aside
-    className="card"
-    style={{
-      padding: "1.1rem 1.3rem",
-      borderRadius: "1rem",
-      border: "1px solid rgba(148,163,184,0.12)",
-      background: "var(--surface)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "1.1rem"
-    }}
-  >
+}: ExpensesSidebarProps) =>
+  receipts.length === 0 ? null : (
+  <section className="receipts-section">
+    <h2 className="section-head">Receipts</h2>
     <div>
-      <h3 style={{ margin: 0 }}>Member totals</h3>
-      <p className="muted" style={{ marginTop: "0.35rem", fontSize: "0.85rem" }}>
-        Based on filtered expenses
-      </p>
-      <div className="list" style={{ marginTop: "0.75rem", gap: "0.55rem" }}>
-        {sortedTotals.map((member) => {
-          const tone = member.net >= 0 ? "var(--owed)" : "var(--owe)";
-          return (
-            <div
-              key={member.memberId}
-              className="card"
-              style={{
-                padding: "0.65rem 0.75rem",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                background: "var(--surface-2)",
-                borderRadius: "0.75rem",
-                border: "1px solid rgba(148,163,184,0.08)"
-              }}
-            >
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ fontWeight: 600 }}>{member.name}</span>
-                <span className="muted" style={{ fontSize: "0.8rem" }}>
-                  Paid {formatCurrency.format(member.paid)} · Share {formatCurrency.format(member.share)}
-                </span>
-              </div>
-              <span style={{ fontWeight: 700, color: tone }}>
-                {member.net >= 0 ? "Owed" : "Owes"} {formatCurrency.format(Math.abs(member.net))}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-
-    {suggestions.length > 0 && (
-      <div>
-        <h3 style={{ margin: 0 }}>Suggested settlements</h3>
-        <div className="list" style={{ marginTop: "0.75rem", gap: "0.5rem" }}>
-          {suggestions.map((suggestion, index) => (
-            <div
-              key={`${suggestion.from}-${suggestion.to}-${index}`}
-              className="card"
-              style={{
-                padding: "0.6rem 0.7rem",
-                background: "rgba(30,41,59,0.75)",
-                borderRadius: "0.65rem",
-                border: "1px solid rgba(148,163,184,0.08)"
-              }}
-            >
-              <p style={{ margin: 0, fontSize: "0.85rem" }}>
-                <strong>{membersById[suggestion.from] ?? suggestion.from}</strong> should pay {" "}
-                <strong>{formatCurrency.format(suggestion.amount)}</strong> to {" "}
-                <strong>{membersById[suggestion.to] ?? suggestion.to}</strong>
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-    )}
-
-    <div>
-      <h3 style={{ margin: 0 }}>Receipts</h3>
-      <p className="muted" style={{ marginTop: "0.35rem", fontSize: "0.85rem" }}>
-        {receipts.length === 0
-          ? "Upload a receipt with the next expense and it'll appear here."
-          : "Track uploaded receipts and their status."}
-      </p>
       {receipts.length > 0 && (
         <div className="list" style={{ marginTop: "0.75rem", gap: "0.55rem" }}>
           {receiptsByStatus.map((receipt) => {
@@ -130,7 +39,7 @@ export const ExpensesSidebar = ({
                 ? "var(--owed)"
                 : receipt.status === "PROCESSING"
                 ? "var(--owe)"
-                : "#f87171";
+                : "var(--red)";
             const receiptPreview = receiptPreviewCache[receipt.receiptId];
             const isExpanded = expandedReceiptId === receipt.receiptId;
             return (
@@ -144,7 +53,7 @@ export const ExpensesSidebar = ({
                   gap: "0.65rem",
                   background: "var(--surface-2)",
                   borderRadius: "0.75rem",
-                  border: "1px solid rgba(148,163,184,0.08)"
+                  border: "1px solid rgba(var(--gray-rgb), 0.08)"
                 }}
               >
                 <div
@@ -200,7 +109,7 @@ export const ExpensesSidebar = ({
                 {isExpanded && (
                   <div
                     style={{
-                      border: "1px solid rgba(148,163,184,0.14)",
+                      border: "1px solid rgba(var(--gray-rgb), 0.14)",
                       borderRadius: "0.65rem",
                       padding: "0.6rem",
                       background: "var(--inset)"
@@ -252,5 +161,5 @@ export const ExpensesSidebar = ({
         </div>
       )}
     </div>
-  </aside>
+  </section>
 );

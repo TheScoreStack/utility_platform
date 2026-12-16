@@ -21,7 +21,6 @@ import PrivacyPage from "./pages/PrivacyPage";
 import SupportPage from "./pages/SupportPage";
 import TermsPage from "./pages/TermsPage";
 import { modules } from "./modules/registry";
-import { WorkspaceBadgeIcon } from "./components/icons/UtilityIcons";
 import HarmonyLedgerPage from "./pages/HarmonyLedgerPage";
 import HarmonyManagePage from "./pages/HarmonyManagePage";
 import HarmonyPeoplePage from "./pages/HarmonyPeoplePage";
@@ -66,9 +65,8 @@ const CenteredOutlet = () => (
  *  invite-accept page are single-purpose, so they keep the plain column. */
 const GroupExpensesModule = () => {
   const { pathname } = useLocation();
-  const railed =
-    pathname.startsWith("/group-expenses/trips") &&
-    !pathname.endsWith("/summary");
+  // Only a trip page gets the rail; the trips list already is that list.
+  const railed = /^\/group-expenses\/trips\/[^/]+\/?$/.test(pathname);
 
   if (!railed) return <CenteredOutlet />;
 
@@ -151,42 +149,21 @@ const AppContent = ({ user, signOut }: AppContentProps) => {
   const emailSeed = email || displayName || "anon";
   const avatarPalette = seedAvatar(emailSeed);
   const avatarInitials = getInitials(displayName ?? firstName ?? "?");
-  const greeting = useMemo(() => {
-    const h = new Date().getHours();
-    if (h < 5) return "Up late";
-    if (h < 12) return "Good morning";
-    if (h < 17) return "Good afternoon";
-    if (h < 21) return "Good evening";
-    return "Late hours";
-  }, []);
 
   return (
     <BrowserRouter>
       <ConfirmDialogProvider>
       <div className="appshell">
         <header className="topbar">
-          <NavLink to="/" className="topbar__wordmark" aria-label="The Stack Core — home">
-            <span className="shell-wordmark">
-              <span className="shell-wordmark__the">The</span>
-              <span className="shell-wordmark__stack">Stack</span>
-              <span className="shell-wordmark__core">Core</span>
-            </span>
+          <NavLink to="/" className="topbar__home" aria-label="Stack Core — all tools">
+            Stack Core
           </NavLink>
 
           <nav className="topnav" aria-label="Tools">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                isActive ? "topnav__link topnav__link--active" : "topnav__link"
-              }
-            >
-              All tools
-            </NavLink>
             {availableModules.map((module) => (
               <NavLink
                 key={module.id}
-                to={module.path}
+                to={module.path.split("/").slice(0, 2).join("/")}
                 className={({ isActive }) =>
                   isActive ? "topnav__link topnav__link--active" : "topnav__link"
                 }
@@ -196,33 +173,15 @@ const AppContent = ({ user, signOut }: AppContentProps) => {
             ))}
           </nav>
 
-          <div className="topbar__who">
-            <NavLink
-              to="/profile"
-              className={({ isActive }) =>
-                isActive ? "shell-user shell-user--active" : "shell-user"
-              }
-              title={greeting + (firstName ? `, ${firstName}` : "")}
-            >
-              <span
-                className="shell-user__avatar"
-                style={{ background: avatarPalette.bg, color: avatarPalette.fg }}
-                aria-hidden="true"
-              >
-                {avatarInitials}
-              </span>
-              {displayName && (
-                <span className="shell-user__name">{firstName ?? displayName}</span>
-              )}
-            </NavLink>
-            <button
-              type="button"
-              className="shell-signout"
-              onClick={() => signOut?.()}
-            >
-              Sign out
-            </button>
-          </div>
+          <NavLink
+            to="/profile"
+            className="topbar__avatar"
+            title={displayName ? `${displayName} — account` : "Account"}
+            aria-label="Account"
+            style={{ background: avatarPalette.bg, color: avatarPalette.fg }}
+          >
+            {avatarInitials}
+          </NavLink>
         </header>
 
         <div className="appbody">
@@ -231,10 +190,7 @@ const AppContent = ({ user, signOut }: AppContentProps) => {
             path="/"
             element={
               <Centered>
-                <ModuleHub
-                  modules={availableModules}
-                  firstName={firstName ?? displayName}
-                />
+                <ModuleHub modules={availableModules} />
               </Centered>
             }
           />
@@ -242,7 +198,7 @@ const AppContent = ({ user, signOut }: AppContentProps) => {
             path="/profile"
             element={
               <Centered>
-                <ProfilePage />
+                <ProfilePage onSignOut={signOut} />
               </Centered>
             }
           />
@@ -303,11 +259,8 @@ const App = () => {
         Header() {
           return (
             <div className="auth-hero">
-              <WorkspaceBadgeIcon className="auth-hero-icon" />
-              <div>
-                <h2>The Stack Core</h2>
-                <p>Single sign-on for every tool in your stack.</p>
-              </div>
+              <h2>Stack Core</h2>
+              <p>Sign in to continue.</p>
             </div>
           );
         }

@@ -13,9 +13,13 @@ interface SidePanelProps {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  /** Wider sheet for forms. */
+  wide?: boolean;
+  /** Label for the close button; forms use "Cancel". */
+  closeLabel?: string;
 }
 
-export const SidePanel = ({ open, title, onClose, children }: SidePanelProps) => {
+export const SidePanel = ({ open, title, onClose, children, wide, closeLabel = "Done" }: SidePanelProps) => {
   const sheetRef = useRef<HTMLDivElement | null>(null);
   // Whatever had focus before the panel opened, so it can be handed back.
   const restoreFocusRef = useRef<HTMLElement | null>(null);
@@ -73,7 +77,7 @@ export const SidePanel = ({ open, title, onClose, children }: SidePanelProps) =>
     >
       <div
         ref={sheetRef}
-        className="side-panel__sheet"
+        className={wide ? "side-panel__sheet side-panel__sheet--wide" : "side-panel__sheet"}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -83,11 +87,10 @@ export const SidePanel = ({ open, title, onClose, children }: SidePanelProps) =>
           <h2>{title}</h2>
           <button
             type="button"
-            className="secondary side-panel__close"
+            className="button-plain side-panel__close"
             onClick={onClose}
-            aria-label="Close panel"
           >
-            ✕
+            {closeLabel}
           </button>
         </div>
         {children}

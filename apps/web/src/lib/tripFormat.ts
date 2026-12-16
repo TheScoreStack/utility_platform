@@ -87,56 +87,36 @@ export const formatDayLabel = (isoString: string): { primary: string; secondary?
 const parseLocalDay = (iso: string) =>
   new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
 
-/** "SEP 25 – SEP 27" passport-stamp range for trip cards. */
-export const formatTripStamp = (
-  startDate?: string | null,
-  endDate?: string | null
-): string | null => {
-  const fmt = (iso: string) => {
-    const d = parseLocalDay(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    try {
-      return new Intl.DateTimeFormat(undefined, {
-        month: "short",
-        day: "numeric"
-      })
-        .format(d)
-        .toUpperCase();
-    } catch {
-      return iso;
-    }
-  };
-  if (!startDate && !endDate) return null;
-  if (startDate && endDate && startDate !== endDate) {
-    return `${fmt(startDate)} – ${fmt(endDate)}`;
-  }
-  return fmt(startDate ?? endDate!);
-};
 
-/** "September 25 → September 27, 2025" long-form trip date range. */
+/** "Nov 20 – 23", "Nov 28 – Dec 2", "Jan 15 – 19, 2027" — the trip's dates. */
 export const formatTripRange = (
   startDate?: string | null,
   endDate?: string | null
 ): string => {
-  if (!startDate && !endDate) return "Flexible dates";
-  const fmt = (iso: string) => {
-    const d = parseLocalDay(iso);
-    if (Number.isNaN(d.getTime())) return iso;
-    try {
-      return new Intl.DateTimeFormat(undefined, {
-        month: "long",
-        day: "numeric",
-        year:
-          d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined
-      }).format(d);
-    } catch {
-      return iso;
-    }
-  };
-  if (startDate && endDate && startDate !== endDate) {
-    return `${fmt(startDate)} → ${fmt(endDate)}`;
+  if (!startDate && !endDate) return "No dates";
+  const start = parseLocalDay(startDate ?? endDate!);
+  const end = parseLocalDay(endDate ?? startDate!);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return [startDate, endDate].filter(Boolean).join(" – ");
   }
-  return fmt(startDate ?? endDate!);
+  const thisYear = new Date().getFullYear();
+  const fmt = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year:
+      start.getFullYear() !== thisYear || end.getFullYear() !== thisYear
+        ? "numeric"
+        : undefined
+  });
+  try {
+    return start.getTime() === end.getTime()
+      ? fmt.format(start)
+      : (fmt as Intl.DateTimeFormat & {
+          formatRange: (a: Date, b: Date) => string;
+        }).formatRange(start, end);
+  } catch {
+    return `${fmt.format(start)} – ${fmt.format(end)}`;
+  }
 };
 
 type TripDates = {

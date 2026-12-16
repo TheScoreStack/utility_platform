@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { TripSummary } from "../../types";
 
 interface ExpenseFiltersProps {
@@ -40,114 +41,91 @@ export const ExpenseFilters = ({
   filteredTotal,
   formatCurrency,
   onResetFilters
-}: ExpenseFiltersProps) => (
-  <div
-    className="card"
-    style={{
-      padding: "1rem 1.5rem",
-      borderRadius: "0.9rem",
-      border: "1px solid rgba(148,163,184,0.12)",
-      background: "var(--inset)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "0.9rem"
-    }}
-  >
-    <div className="expense-search">
-      <span className="expense-search__icon" aria-hidden="true">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="7" cy="7" r="4.5" />
-          <line x1="10.5" y1="10.5" x2="14" y2="14" />
-        </svg>
-      </span>
-      <input
-        className="expense-search__input"
-        type="search"
-        value={searchTerm}
-        onChange={(event) => onSearchTermChange(event.target.value)}
-        placeholder="Search description, vendor, category, or amount…"
-        aria-label="Search expenses"
-      />
-      {searchTerm && (
+}: ExpenseFiltersProps) => {
+  const activeFilters =
+    (memberFilter !== "all" ? 1 : 0) +
+    (categoryFilter !== "all" ? 1 : 0) +
+    (dateFrom ? 1 : 0) +
+    (dateTo ? 1 : 0);
+  // Filters stay tucked away until asked for; open by default only when a
+  // filter is already active (e.g. after navigating back).
+  const [showFilters, setShowFilters] = useState(activeFilters > 0);
+  const filtering = activeFilters > 0 || searchTerm.trim().length > 0;
+
+  return (
+    <div className="expense-filters">
+      <div className="expense-filters__bar">
+        <div className="expense-search">
+          <span className="expense-search__icon" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="7" cy="7" r="4.5" />
+              <line x1="10.5" y1="10.5" x2="14" y2="14" />
+            </svg>
+          </span>
+          <input
+            className="expense-search__input"
+            type="search"
+            value={searchTerm}
+            onChange={(event) => onSearchTermChange(event.target.value)}
+            placeholder="Search"
+            aria-label="Search expenses"
+          />
+        </div>
         <button
           type="button"
-          className="expense-search__clear"
-          onClick={() => onSearchTermChange("")}
-          aria-label="Clear search"
-          title="Clear search"
+          className="button-plain expense-filters__toggle"
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters((v) => !v)}
         >
-          ×
+          {activeFilters > 0 ? `Filters (${activeFilters})` : "Filter"}
         </button>
+      </div>
+
+      {showFilters && (
+        <div className="expense-filters__fields">
+          <label className="expense-filters__field">
+            <span>Person</span>
+            <select value={memberFilter} onChange={(event) => onMemberFilterChange(event.target.value)}>
+              <option value="all">Anyone</option>
+              {members.map((member) => (
+                <option key={member.memberId} value={member.memberId}>
+                  {membersById[member.memberId] ?? member.memberId}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="expense-filters__field">
+            <span>Category</span>
+            <select value={categoryFilter} onChange={(event) => onCategoryFilterChange(event.target.value)}>
+              <option value="all">Any</option>
+              {categories.map((cat) => (
+                <option key={cat.key} value={cat.key}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="expense-filters__field">
+            <span>From</span>
+            <input type="date" value={dateFrom} onChange={(event) => onDateFromChange(event.target.value)} />
+          </label>
+          <label className="expense-filters__field">
+            <span>To</span>
+            <input type="date" value={dateTo} onChange={(event) => onDateToChange(event.target.value)} />
+          </label>
+        </div>
+      )}
+
+      {filtering && (
+        <div className="expense-filters__result">
+          <span>
+            {filteredCount} of {totalCount} · {formatCurrency.format(filteredTotal)}
+          </span>
+          <button type="button" className="button-plain" onClick={onResetFilters}>
+            Clear
+          </button>
+        </div>
       )}
     </div>
-    <div
-      style={{
-        display: "flex",
-        flexWrap: "wrap",
-        gap: "0.75rem"
-      }}
-    >
-      <div className="input-group" style={{ minWidth: "160px" }}>
-        <label>Person</label>
-        <select value={memberFilter} onChange={(event) => onMemberFilterChange(event.target.value)}>
-          <option value="all">All</option>
-          {members.map((member) => (
-            <option key={member.memberId} value={member.memberId}>
-              {membersById[member.memberId] ?? member.memberId}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="input-group" style={{ minWidth: "160px" }}>
-        <label>Category</label>
-        <select value={categoryFilter} onChange={(event) => onCategoryFilterChange(event.target.value)}>
-          <option value="all">All</option>
-          {categories.map((cat) => (
-            <option key={cat.key} value={cat.key}>
-              {cat.icon} {cat.label}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="input-group" style={{ minWidth: "140px" }}>
-        <label>From</label>
-        <input type="date" value={dateFrom} onChange={(event) => onDateFromChange(event.target.value)} />
-      </div>
-      <div className="input-group" style={{ minWidth: "140px" }}>
-        <label>To</label>
-        <input type="date" value={dateTo} onChange={(event) => onDateToChange(event.target.value)} />
-      </div>
-    </div>
-    {(() => {
-      const activeCount =
-        (memberFilter !== "all" ? 1 : 0) +
-        (categoryFilter !== "all" ? 1 : 0) +
-        (dateFrom ? 1 : 0) +
-        (dateTo ? 1 : 0) +
-        (searchTerm.trim() ? 1 : 0);
-      return (
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-            <span className="muted" style={{ fontSize: "0.9rem" }}>
-              Showing {filteredCount} of {totalCount} expenses
-            </span>
-            {activeCount > 0 && (
-              <button
-                type="button"
-                className="filter-clear"
-                onClick={onResetFilters}
-                title="Clear all active filters"
-              >
-                <span className="filter-clear__x" aria-hidden="true">×</span>
-                Clear <span className="filter-clear__count">{activeCount}</span> {activeCount === 1 ? "filter" : "filters"}
-              </button>
-            )}
-          </div>
-          <strong style={{ fontFamily: "var(--serif)", fontSize: "1.1rem" }}>
-            {formatCurrency.format(filteredTotal)}
-          </strong>
-        </div>
-      );
-    })()}
-  </div>
-);
+  );
+};

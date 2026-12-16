@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { formatTripRange } from "../lib/tripFormat";
 import { useAuthenticator } from "@aws-amplify/ui-react";
 import { type CreateExpenseInput, type ExpensePrefill } from "../components/AddExpenseForm";
@@ -24,6 +24,8 @@ import type {
   PaymentMethods
 } from "../types";
 import { useConfirm } from "../components/ConfirmDialog";
+import { OverflowMenu } from "../components/OverflowMenu";
+import { ChevronRight } from "../components/icons/ToolIcons";
 
 // Two destinations, matching the mobile app. What used to be the Overview,
 // Activity and People tabs is occasional work and now opens in a side panel,
@@ -109,6 +111,7 @@ const TripDetailPage = () => {
     [setSearchParams]
   );
   const [openPanel, setOpenPanel] = useState<TripPanel | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
   // A bookmark to ?tab=people should still land on the people UI, now that
   // it is a panel. Runs once per distinct legacy value.
   const consumedLegacyPanelRef = useRef<string | null>(null);
@@ -141,7 +144,7 @@ const TripDetailPage = () => {
 
   const queryKey = useMemo(() => ["trip", tripId], [tripId]);
 
-  const { data, isLoading, error, isFetching } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey,
     queryFn: () => api.get<TripSummary>(`/trips/${tripId}`),
     enabled: Boolean(tripId)
@@ -731,8 +734,8 @@ const TripDetailPage = () => {
 
   if (error || !data) {
     return (
-      <div className="empty-state" style={{ borderColor: "rgba(248,113,113,0.35)" }}>
-        <p className="empty-state__title" style={{ color: "#fda4af" }}>
+      <div className="empty-state" style={{ borderColor: "rgba(var(--red-rgb), 0.35)" }}>
+        <p className="empty-state__title" style={{ color: "var(--red)" }}>
           We couldn’t load this group.
         </p>
         <p className="empty-state__hint">
@@ -774,47 +777,72 @@ const TripDetailPage = () => {
       )}
 
       <div className="triphead">
-        <div style={{ flex: "1 1 16rem", minWidth: 0 }}>
+        <Link to="/group-expenses/trips" className="triphead__back">
+          <ChevronRight style={{ transform: "rotate(180deg)" }} /> Trips
+        </Link>
+        <div className="triphead__text">
           <h1 className="triphead__name">{trip.name}</h1>
-          <p className="triphead__meta" style={{ margin: 0 }}>
-            {formatTripRange(trip.startDate, trip.endDate)}
+          <p className="triphead__meta">
+            {[
+              formatTripRange(trip.startDate, trip.endDate),
+              `${members.length} ${members.length === 1 ? "person" : "people"}`
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <div className="triphead__actions">
-            {canManageMembers && !isEditingDetails && (
-              <button type="button" className="secondary btn-sm" onClick={handleStartEditingDetails}>
-                Edit details
-              </button>
-            )}
-            {!isEditingDetails && (
-              <button
-                type="button"
-                className="secondary btn-sm"
-                title="Open a printable one-page summary"
-                onClick={() => navigate(`/group-expenses/trips/${trip.tripId}/summary`)}
-              >
-                Summary
-              </button>
-            )}
-            {canManageMembers && !isEditingDetails && !trip.archivedAt && (
-              <button
-                type="button"
-                className="secondary btn-sm"
-                title="Archive this trip — it'll move out of your active tabs but stays viewable."
-                disabled={archiveTripMutation.isPending}
-                onClick={async () => {
-                  const ok = await confirm({
-                    title: `Archive “${trip.name}”?`,
-                    body: "It'll move to the Archived list. You can unarchive it any time.",
-                    confirmLabel: "Archive"
-                  });
-                  if (!ok) return;
-                  archiveTripMutation.mutate();
-                }}
-              >
-                {archiveTripMutation.isPending ? "Archiving…" : "Archive"}
-              </button>
-            )}
+          {!trip.archivedAt && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                if (activeTab !== "expenses") handleTabChange("expenses");
+                setComposerOpen(true);
+              }}
+            >
+              Add expense
+            </button>
+          )}
+          <OverflowMenu
+            label="Trip actions"
+            items={[
+              { label: "People", onSelect: () => setOpenPanel("people") },
+              { label: "Activity", onSelect: () => setOpenPanel("activity") },
+              { label: "Insights", onSelect: () => setOpenPanel("insights") },
+              {
+                label: "Printable summary",
+                onSelect: () => navigate(`/group-expenses/trips/${trip.tripId}/summary`)
+              },
+              ...(canManageMembers
+                ? [
+                    {
+                      label: "Edit details",
+                      separated: true,
+                      onSelect: handleStartEditingDetails
+                    }
+                  ]
+                : []),
+              ...(canManageMembers && !trip.archivedAt
+                ? [
+                    {
+                      label: "Archive trip",
+                      destructive: true,
+                      disabled: archiveTripMutation.isPending,
+                      onSelect: async () => {
+                        const ok = await confirm({
+                          title: `Archive “${trip.name}”?`,
+                          body: "It'll move to the Archived list. You can unarchive it any time.",
+                          confirmLabel: "Archive"
+                        });
+                        if (!ok) return;
+                        archiveTripMutation.mutate();
+                      }
+                    }
+                  ]
+                : [])
+            ]}
+          />
         </div>
       </div>
 
@@ -876,13 +904,23 @@ const TripDetailPage = () => {
           <p
             style={{
               margin: isEditingDetails ? "0" : "1rem 0 0",
-              color: detailsMessage.type === "error" ? "#f87171" : "var(--owed)"
+              color: detailsMessage.type === "error" ? "var(--red)" : "var(--owed)"
             }}
           >
             {detailsMessage.text}
           </p>
         )}
-      <div className="tabbar" role="tablist" aria-label="Trip sections">
+      <TripSummaryStrip
+        balances={balances}
+        membersById={membersById}
+        suggestions={settlementSuggestions}
+        expenses={expenses}
+        currency={trip.currency}
+        currentUserId={effectiveCurrentUserId}
+        onUseSuggestion={handleUseSuggestion}
+      />
+
+      <div className="segmented trip-segmented" role="tablist" aria-label="Trip sections">
         {([
           { id: "expenses", label: "Expenses" },
           { id: "settle", label: "Settle up" }
@@ -892,47 +930,19 @@ const TripDetailPage = () => {
             type="button"
             role="tab"
             aria-selected={activeTab === tab.id}
-            className="tabbar__tab"
+            className="segmented__item"
             onClick={() => handleTabChange(tab.id)}
           >
             {tab.label}
-          </button>
-        ))}
-        <span className="tabbar__spacer" />
-        {isFetching && !isLoading && (
-          <span className="muted" style={{ alignSelf: "center", marginRight: "var(--space-3)" }}>
-            Refreshing…
-          </span>
-        )}
-        {/* Occasional work, kept visibly quieter than the two destinations. */}
-        {([
-          { id: "insights", label: "Insights" },
-          { id: "activity", label: "Activity" },
-          { id: "people", label: "People" }
-        ] as const).map((entry) => (
-          <button
-            key={entry.id}
-            type="button"
-            className="tabbar__tab tabbar__tab--quiet"
-            onClick={() => setOpenPanel(entry.id)}
-          >
-            {entry.label}
           </button>
         ))}
       </div>
 
       {activeTab === "expenses" && (
         <>
-          <TripSummaryStrip
-            balances={balances}
-            membersById={membersById}
-            suggestions={settlementSuggestions}
-            expenses={expenses}
-            currency={trip.currency}
-            currentUserId={effectiveCurrentUserId}
-            onUseSuggestion={handleUseSuggestion}
-          />
           <ExpensesTab
+            composerOpen={composerOpen}
+            onComposerOpenChange={setComposerOpen}
             receipts={receipts}
             tripId={trip.tripId}
             members={members}

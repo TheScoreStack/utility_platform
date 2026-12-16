@@ -1,20 +1,21 @@
 import type { ReactNode } from "react";
 import {
-  AtlasGlyphIcon,
-  ExpensesGlyphIcon,
-  LedgerGlyphIcon,
-  MeetGlyphIcon,
-  TimeClockGlyphIcon
-} from "../components/icons/UtilityIcons";
+  CalendarGlyph,
+  ClockGlyph,
+  GlobeGlyph,
+  LedgerGlyph,
+  ReceiptGlyph
+} from "../components/icons/ToolIcons";
 
 export interface ModuleDefinition {
   id: string;
   name: string;
+  /** One line, shown under the name on the home list. */
   description: string;
   path: string;
-  tags: string[];
-  maturity: "alpha" | "beta" | "stable";
-  icon?: ReactNode;
+  icon: ReactNode;
+  /** Icon tile color on the home list. */
+  tint: string;
   restricted?: boolean;
 }
 
@@ -22,53 +23,43 @@ export const modules: ModuleDefinition[] = [
   {
     id: "group-expenses",
     name: "Group Expenses",
-    description:
-      "Track shared trip expenses, digitize receipts, and keep running balances for everyone in your traveling party.",
+    description: "Split costs on trips and see who owes what",
     path: "/group-expenses",
-    tags: ["travel", "finance", "receipts"],
-    maturity: "beta",
-    icon: <ExpensesGlyphIcon />
+    icon: <ReceiptGlyph />,
+    tint: "#34c759"
   },
   {
     id: "atlas",
     name: "Atlas",
-    description:
-      "Every place you've been, on one map. Log trips, see who you went with, and watch the world fill in.",
+    description: "Every place you've been, on one map",
     path: "/atlas",
-    tags: ["travel", "map", "memories"],
-    maturity: "alpha",
-    icon: <AtlasGlyphIcon />
+    icon: <GlobeGlyph />,
+    tint: "#007aff"
   },
   {
     id: "meet",
     name: "Stack Meet",
-    description:
-      "Find a time everyone can make. Propose dates, share one link, and watch the group's availability light up.",
+    description: "Find a time that works for everyone",
     path: "/meet",
-    tags: ["scheduling", "groups", "time"],
-    maturity: "alpha",
-    icon: <MeetGlyphIcon />
+    icon: <CalendarGlyph />,
+    tint: "#ff9500"
   },
   {
     id: "harmony-ledger",
     name: "Harmony Collective",
-    description:
-      "Private ledger for Harmony Collective donations, revenue, expenses, and reimbursements.",
+    description: "Donations, expenses and reimbursements",
     path: "/harmony-ledger/overview",
-    tags: ["finance", "operations", "ledger"],
-    maturity: "alpha",
-    icon: <LedgerGlyphIcon />,
+    icon: <LedgerGlyph />,
+    tint: "#af52de",
     restricted: true
   },
   {
     id: "stack-time",
     name: "Stack Time",
-    description:
-      "Track hours worked on Stack Technologies projects. Log time, view reports by project or person.",
+    description: "Hours worked on Stack Technologies projects",
     path: "/stack-time",
-    tags: ["time", "projects", "tracking"],
-    maturity: "alpha",
-    icon: <TimeClockGlyphIcon />,
+    icon: <ClockGlyph />,
+    tint: "#5856d6",
     restricted: true
   }
 ];

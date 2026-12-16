@@ -1,14 +1,12 @@
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { SidePanel } from "../components/trip/SidePanel";
+import { ChevronRight } from "../components/icons/ToolIcons";
 import { api, ApiError, searchUsers as searchUsersRequest } from "../lib/api";
 import type { Trip, TripListResponse, UserProfile } from "../types";
 import { getInitials, seedAvatar } from "../lib/avatarPalette";
-import {
-  compareTripsNewestFirst,
-  formatTripRange,
-  formatTripStamp
-} from "../lib/tripFormat";
+import { compareTripsNewestFirst, formatTripRange } from "../lib/tripFormat";
 
 interface FormState {
   name: string;
@@ -78,23 +76,25 @@ const TripListPage = () => {
     [allTrips]
   );
   const [archivedOpen, setArchivedOpen] = useState(false);
-
-  const stats = useMemo(() => {
-    let outstanding = 0;
-    let owedBack = 0;
-    let pending = 0;
-    trips.forEach((trip) => {
-      if ((trip.outstandingBalance ?? 0) > 0) outstanding += 1;
-      if ((trip.owedToYou ?? 0) > 0) owedBack += 1;
-      if (trip.hasPendingActions) pending += 1;
-    });
-    return { outstanding, owedBack, pending };
-  }, [trips]);
+  // "+ New trip" in the rail links here with ?new=1.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [creating, setCreating] = useState(searchParams.get("new") === "1");
+  useEffect(() => {
+    if (searchParams.get("new") === "1") {
+      setCreating(true);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+  const closeCreate = () => {
+    setCreating(false);
+    setError(null);
+  };
 
   const createMutation = useMutation({
     mutationFn: (payload: unknown) => api.post<Trip>("/trips", payload),
     onSuccess: (trip) => {
       queryClient.invalidateQueries({ queryKey: ["trips"] });
+      setCreating(false);
       navigate(`/group-expenses/trips/${trip.tripId}`);
       setForm(defaultFormState);
       setSelectedMembers([]);
@@ -168,236 +168,83 @@ const TripListPage = () => {
     );
   };
 
-  return (
-    <div className="tl-page">
-      {/* HERO */}
-      <section className="tl-hero ov-rise ov-rise-1">
-        <span className="tl-hero__eyebrow">
-          Ledger · {trips.length} {trips.length === 1 ? "active" : "active"}
-        </span>
-        <h1 className="tl-hero__title">
-          Your tabs, <em>kept open.</em>
-        </h1>
-        <p className="tl-hero__sub">
-          {trips.length === 0
-            ? "Nothing on the books yet — start a tab on the right."
-            : stats.outstanding + stats.owedBack + stats.pending === 0
-              ? "Everything's squared up. A rare moment."
-              : "A small running record of who's owed what, and who paid last."}
-        </p>
-        <div className="tl-hero__rule" aria-hidden="true" />
-
-        {trips.length > 0 && (
-          <div className="tl-hero__stamps">
-            <div className="tl-hero__stamp tl-hero__stamp--owe">
-              <span className="tl-hero__stamp-num">{stats.outstanding}</span>
-              <span className="tl-hero__stamp-label">You owe in</span>
-            </div>
-            <div className="tl-hero__stamp tl-hero__stamp--owed">
-              <span className="tl-hero__stamp-num">{stats.owedBack}</span>
-              <span className="tl-hero__stamp-label">Owed back in</span>
-            </div>
-            <div className="tl-hero__stamp tl-hero__stamp--pending">
-              <span className="tl-hero__stamp-num">{stats.pending}</span>
-              <span className="tl-hero__stamp-label">With pending</span>
-            </div>
-          </div>
-        )}
-
-        <span className="tl-hero__folio" aria-hidden="true">
-          No.&nbsp;{trips.length}
-        </span>
-      </section>
-
-      <div className="tl-grid">
-        {/* MAIN — trips list */}
-        <section className="tl-main ov-rise ov-rise-2">
-          <div className="tl-section-head">
-            <h2 className="tl-section-head__title">Trips</h2>
-            <span className="tl-section-head__count">
-              {trips.length} {trips.length === 1 ? "entry" : "entries"}
+  const tripRow = (trip: TripWithStatus, archived = false) => {
+    const tone = archived ? "neutral" : tripTone(trip);
+    const status =
+      tone === "owe" && typeof trip.outstandingBalance === "number"
+        ? { text: `You owe ${formatCurrencyValue(trip.outstandingBalance, trip.currency)}`, cls: "trip-row__status--owe" }
+        : tone === "owed" && typeof trip.owedToYou === "number"
+          ? { text: `Owed ${formatCurrencyValue(trip.owedToYou, trip.currency)}`, cls: "trip-row__status--owed" }
+          : null;
+    return (
+      <li key={trip.tripId}>
+        <Link
+          to={`/group-expenses/trips/${trip.tripId}`}
+          className="group-row group-row--link"
+        >
+          <span className="group-row__text">
+            <span className="group-row__title">{trip.name}</span>
+            <span className="group-row__sub">
+              {formatTripRange(trip.startDate, trip.endDate)}
+              {trip.hasPendingActions ? " · needs confirming" : ""}
             </span>
-          </div>
-
-          {isLoading ? (
-            <div className="tl-list">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="tl-card tl-card--skeleton">
-                  <span
-                    className="skel skel--text"
-                    style={{ width: "5rem", height: "0.7rem" }}
-                  >
-                    &nbsp;
-                  </span>
-                  <span
-                    className="skel skel--title"
-                    style={{ width: `${50 + ((i * 17) % 30)}%` }}
-                  >
-                    &nbsp;
-                  </span>
-                  <span className="skel skel--text" style={{ width: "10rem" }}>
-                    &nbsp;
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : trips.length === 0 ? (
-            <div className="empty-state">
-              <p className="empty-state__title">No trips yet.</p>
-              <p className="empty-state__hint">
-                Open a new tab on the right — name it after a trip, a dinner,
-                or any shared bill.
-              </p>
-            </div>
-          ) : (
-            <div className="tl-list">
-              {trips.map((trip, idx) => {
-                const tone = tripTone(trip);
-                const stamp = formatTripStamp(trip.startDate, trip.endDate);
-                const range = formatTripRange(trip.startDate, trip.endDate);
-                return (
-                  <Link
-                    key={trip.tripId}
-                    to={`/group-expenses/trips/${trip.tripId}`}
-                    className={`tl-card tl-card--${tone}`}
-                    style={{ animationDelay: `${0.08 * idx}s` }}
-                  >
-                    <div className="tl-card__top">
-                      <span className="tl-card__stamp">
-                        {stamp ?? "OPEN TAB"}
-                      </span>
-                      {trip.hasPendingActions && (
-                        <span
-                          className="tl-card__pill tl-card__pill--pending"
-                          title="Pending confirmations"
-                        >
-                          <span
-                            className="tl-card__pill-dot"
-                            aria-hidden="true"
-                          />
-                          Pending
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="tl-card__title">{trip.name}</h3>
-                    <p className="tl-card__meta">{range}</p>
-
-                    <div className="tl-card__foot">
-                      <div className="tl-card__pills">
-                        {tone === "owe" &&
-                          typeof trip.outstandingBalance === "number" && (
-                            <span className="tl-card__pill tl-card__pill--owe">
-                              You owe&nbsp;
-                              <strong>
-                                {formatCurrencyValue(
-                                  trip.outstandingBalance,
-                                  trip.currency
-                                )}
-                              </strong>
-                            </span>
-                          )}
-                        {tone === "owed" &&
-                          typeof trip.owedToYou === "number" && (
-                            <span className="tl-card__pill tl-card__pill--owed">
-                              You&rsquo;re owed&nbsp;
-                              <strong>
-                                {formatCurrencyValue(
-                                  trip.owedToYou,
-                                  trip.currency
-                                )}
-                              </strong>
-                            </span>
-                          )}
-                        {tone === "neutral" && (
-                          <span className="tl-card__pill tl-card__pill--neutral">
-                            All squared up
-                          </span>
-                        )}
-                      </div>
-                      <span className="tl-card__open">Open →</span>
-                    </div>
-
-                    <span className="tl-card__stripe" aria-hidden="true" />
-                  </Link>
-                );
-              })}
-            </div>
+          </span>
+          {status && (
+            <span className={`trip-row__status ${status.cls}`}>{status.text}</span>
           )}
+          <ChevronRight className="group-row__chevron" />
+        </Link>
+      </li>
+    );
+  };
 
-          {archivedTrips.length > 0 && (
-            <div className="tl-archived">
-              <button
-                type="button"
-                className="tl-archived__toggle"
-                onClick={() => setArchivedOpen((v) => !v)}
-                aria-expanded={archivedOpen}
-              >
-                <span className="tl-archived__title">
-                  <span
-                    className={`tl-archived__chevron ${
-                      archivedOpen ? "tl-archived__chevron--open" : ""
-                    }`}
-                  >
-                    ▸
-                  </span>
-                  Archived
-                </span>
-                <span className="tl-archived__count">
-                  {archivedTrips.length}{" "}
-                  {archivedTrips.length === 1 ? "tab" : "tabs"}
-                </span>
-              </button>
-              {archivedOpen && (
-                <div className="tl-archived__list">
-                  {archivedTrips.map((trip) => {
-                    const stamp = formatTripStamp(trip.startDate, trip.endDate);
-                    const range = formatTripRange(trip.startDate, trip.endDate);
-                    return (
-                      <Link
-                        key={trip.tripId}
-                        to={`/group-expenses/trips/${trip.tripId}`}
-                        className="tl-card tl-card--neutral tl-card--archived"
-                      >
-                        <div className="tl-card__top">
-                          <span className="tl-card__stamp">
-                            {stamp ?? "OPEN TAB"}
-                          </span>
-                          <span className="tl-card__archived-tag">
-                            Closed
-                          </span>
-                        </div>
-                        <h3 className="tl-card__title">{trip.name}</h3>
-                        <p className="tl-card__meta">{range}</p>
-                        <div className="tl-card__foot">
-                          <div className="tl-card__pills">
-                            <span className="tl-card__pill tl-card__pill--neutral">
-                              Archived
-                            </span>
-                          </div>
-                          <span className="tl-card__open">Reopen →</span>
-                        </div>
-                        <span className="tl-card__stripe" aria-hidden="true" />
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+  return (
+    <div className="page">
+      <div className="page-head">
+        <h1 className="large-title">Trips</h1>
+        <button type="button" className="primary" onClick={() => setCreating(true)}>
+          New trip
+        </button>
+      </div>
+
+      {isLoading ? (
+        <ul className="group" aria-busy="true">
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="group-row">
+              <span className="skel skel--text" style={{ width: `${40 + i * 12}%` }}>
+                &nbsp;
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : trips.length === 0 ? (
+        <div className="empty-state">
+          <p className="empty-state__title">No trips yet</p>
+          <p className="empty-state__hint">
+            Make one for a trip, a dinner, or any shared bill.
+          </p>
+        </div>
+      ) : (
+        <ul className="group">{trips.map((trip) => tripRow(trip))}</ul>
+      )}
+
+      {archivedTrips.length > 0 && (
+        <section>
+          <button
+            type="button"
+            className="button-plain section-toggle"
+            onClick={() => setArchivedOpen((v) => !v)}
+            aria-expanded={archivedOpen}
+          >
+            {archivedOpen ? "Hide archived" : `Archived (${archivedTrips.length})`}
+          </button>
+          {archivedOpen && (
+            <ul className="group">{archivedTrips.map((trip) => tripRow(trip, true))}</ul>
           )}
         </section>
+      )}
 
-        {/* ASIDE — create */}
-        <aside className="tl-aside ov-rise ov-rise-3">
-          <div className="tl-aside__head">
-            <h2 className="tl-aside__title">
-              Start a <em>new tab.</em>
-            </h2>
-            <p className="tl-aside__sub">
-              Name it. Date it (or not). Invite the people who were there.
-            </p>
-          </div>
-
+      <SidePanel open={creating} title="New trip" closeLabel="Cancel" onClose={closeCreate}>
           <form onSubmit={handleSubmit} className="tl-form">
             <div className="input-group">
               <label htmlFor="trip-name">Name</label>
@@ -407,7 +254,8 @@ const TripListPage = () => {
                 onChange={(event) =>
                   setForm((prev) => ({ ...prev, name: event.target.value }))
                 }
-                placeholder="Nashville Tour 2024"
+                placeholder="Weekend in Tahoe"
+                autoFocus
               />
             </div>
 
@@ -445,8 +293,7 @@ const TripListPage = () => {
               </div>
             </div>
 
-            <div className="tl-divider" aria-hidden="true" />
-
+            
             <div className="input-group">
               <label>
                 Invite people
@@ -518,7 +365,7 @@ const TripListPage = () => {
                           onClick={() => addSelectedMember(user)}
                           disabled={added}
                         >
-                          {added ? "✓ added" : "Add"}
+                          {added ? "Added" : "Add"}
                         </button>
                       </div>
                     );
@@ -529,7 +376,7 @@ const TripListPage = () => {
               {selectedMembers.length > 0 && (
                 <>
                   <p className="tl-chips__label">
-                    Bringing along ({selectedMembers.length})
+                    Adding {selectedMembers.length}
                   </p>
                   <div className="tl-chips">
                     {selectedMembers.map((member) => {
@@ -580,11 +427,10 @@ const TripListPage = () => {
               className="primary tl-form__submit"
               disabled={createMutation.isPending}
             >
-              {createMutation.isPending ? "Opening tab…" : "Open this tab →"}
+              {createMutation.isPending ? "Creating…" : "Create trip"}
             </button>
           </form>
-        </aside>
-      </div>
+      </SidePanel>
     </div>
   );
 };

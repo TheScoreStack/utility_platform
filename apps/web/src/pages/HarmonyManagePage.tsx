@@ -578,8 +578,8 @@ const HarmonyManagePage = () => {
                             className="pill"
                             style={{
                               marginLeft: "0.5rem",
-                              background: "rgba(148, 163, 184, 0.18)",
-                              color: "#94a3b8"
+                              background: "rgba(var(--gray-rgb), 0.18)",
+                              color: "var(--text-2)"
                             }}
                           >
                             Paused
@@ -787,8 +787,8 @@ const HarmonyManagePage = () => {
                                 className="pill"
                                 style={{
                                   marginLeft: "0.5rem",
-                                  background: "rgba(148, 163, 184, 0.18)",
-                                  color: "#94a3b8"
+                                  background: "rgba(var(--gray-rgb), 0.18)",
+                                  color: "var(--text-2)"
                                 }}
                               >
                                 Archived

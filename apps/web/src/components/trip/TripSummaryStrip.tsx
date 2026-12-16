@@ -107,68 +107,49 @@ export const TripSummaryStrip = ({
         </div>
         {paid > 0 || share > 0 ? (
           <p className="position__note">
-            You paid for {money.format(paid)} of this trip and your share was{" "}
-            {money.format(share)}.
+            You paid {money.format(paid)} · your share {money.format(share)}
           </p>
         ) : (
           <p className="position__note">Nothing recorded against you yet.</p>
         )}
       </div>
 
-      <div className="plan">
-        {shown.length === 0 ? (
-          <>
-            <h3 className="plan__title">Nothing to settle</h3>
-            <p className="position__note" style={{ marginTop: 0 }}>
-              Everyone on this trip is square.
-            </p>
-          </>
-        ) : (
-          <>
-            <h3 className="plan__title">
-              {shown.length === 1
-                ? "One payment clears this trip"
-                : `${shown.length} payments clear this trip`}
-            </h3>
-            <ol className="plan__list">
-              {shown.map((suggestion) => {
-                const youPay = suggestion.from === currentUserId;
-                const youReceive = suggestion.to === currentUserId;
-                const other = youPay ? suggestion.to : suggestion.from;
-                const otherName = nameOf(other);
-                const label = youPay
-                  ? `You pay ${otherName}`
-                  : youReceive
-                    ? `${otherName} pays you`
-                    : `${nameOf(suggestion.from)} pays ${nameOf(suggestion.to)}`;
-                return (
-                  <li
-                    key={`${suggestion.from}-${suggestion.to}-${suggestion.amount}`}
-                    className="plan__row"
-                  >
-                    <span className="initial" aria-hidden="true">
-                      {initialsOf(otherName)}
-                    </span>
-                    <span>{label}</span>
-                    <span className="plan__amount">
-                      {money.format(suggestion.amount)}
-                    </span>
-                    <span className="plan__action">
-                      <button
-                        type="button"
-                        className="secondary btn-sm"
-                        onClick={() => onUseSuggestion(suggestion)}
-                      >
-                        Record
-                      </button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          </>
-        )}
-      </div>
+      {shown.length > 0 && (
+        <ol className="plan__list">
+          {shown.map((suggestion) => {
+            const youPay = suggestion.from === currentUserId;
+            const youReceive = suggestion.to === currentUserId;
+            const other = youPay ? suggestion.to : suggestion.from;
+            const otherName = nameOf(other);
+            const label = youPay
+              ? `You pay ${otherName}`
+              : youReceive
+                ? `${otherName} pays you`
+                : `${nameOf(suggestion.from)} pays ${nameOf(suggestion.to)}`;
+            return (
+              <li
+                key={`${suggestion.from}-${suggestion.to}-${suggestion.amount}`}
+                className="plan__row"
+              >
+                <span className="initial" aria-hidden="true">
+                  {initialsOf(otherName)}
+                </span>
+                <span className="plan__label">{label}</span>
+                <span className="plan__amount">
+                  {money.format(suggestion.amount)}
+                </span>
+                <button
+                  type="button"
+                  className="button-plain plan__action"
+                  onClick={() => onUseSuggestion(suggestion)}
+                >
+                  Record
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </section>
   );
 };

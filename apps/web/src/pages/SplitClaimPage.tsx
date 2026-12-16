@@ -467,10 +467,10 @@ const SplitClaimPage = () => {
     .join(" & ");
 
   const panelStyle = {
-    border: "1px solid rgba(148,163,184,0.18)",
+    border: "1px solid rgba(var(--gray-rgb), 0.18)",
     borderRadius: "1rem",
     padding: "1.1rem 1.25rem",
-    background: "var(--surface-2, rgba(15,23,42,0.6))",
+    background: "var(--surface-2, rgba(var(--gray-rgb), 0.12))",
     marginTop: "1.25rem"
   } as const;
 
@@ -637,8 +637,8 @@ const SplitClaimPage = () => {
               your account.
             </p>
           )}
-          {joinError && <p style={{ color: "#f87171" }}>{joinError}</p>}
-          {saveError && <p style={{ color: "#f87171" }}>{saveError}</p>}
+          {joinError && <p style={{ color: "var(--red)" }}>{joinError}</p>}
+          {saveError && <p style={{ color: "var(--red)" }}>{saveError}</p>}
         </section>
       )}
 
@@ -719,11 +719,11 @@ const SplitClaimPage = () => {
                   borderRadius: "0.75rem",
                   cursor: identity && !completed ? "pointer" : "default",
                   border: mine
-                    ? "1px solid rgba(52,211,153,0.65)"
-                    : "1px solid rgba(148,163,184,0.18)",
+                    ? "1px solid rgba(var(--green-rgb), 0.65)"
+                    : "1px solid rgba(var(--gray-rgb), 0.18)",
                   background: mine
-                    ? "rgba(52,211,153,0.12)"
-                    : "rgba(148,163,184,0.05)",
+                    ? "rgba(var(--green-rgb), 0.12)"
+                    : "rgba(var(--gray-rgb), 0.05)",
                   color: "inherit",
                   font: "inherit"
                 }}
@@ -777,7 +777,7 @@ const SplitClaimPage = () => {
           {formatAmount.format(expense.total)}
         </p>
         {saveError && identity && (
-          <p style={{ color: "#f87171", marginBottom: 0 }}>{saveError}</p>
+          <p style={{ color: "var(--red)", marginBottom: 0 }}>{saveError}</p>
         )}
       </section>
 
@@ -825,7 +825,7 @@ const SplitClaimPage = () => {
             </p>
           ) : completed ? (
             <div>
-              <p style={{ color: "var(--owed, #34d399)", marginBottom: 0 }}>
+              <p style={{ color: "var(--owed, var(--green))", marginBottom: 0 }}>
                 ✓ Marked as paid —{" "}
                 {myGuestRow?.completedConfirmed
                   ? `${payerName} confirmed it. All settled.`
@@ -844,7 +844,7 @@ const SplitClaimPage = () => {
                 </button>
               )}
               {completeError && (
-                <p style={{ color: "#f87171", marginBottom: 0 }}>
+                <p style={{ color: "var(--red)", marginBottom: 0 }}>
                   {completeError}
                 </p>
               )}
@@ -927,7 +927,7 @@ const SplitClaimPage = () => {
                   {completing ? "Marking…" : "I've paid — mark it done ✓"}
                 </button>
                 {completeError && (
-                  <p style={{ color: "#f87171", marginBottom: 0 }}>
+                  <p style={{ color: "var(--red)", marginBottom: 0 }}>
                     {completeError}
                   </p>
                 )}
@@ -972,7 +972,7 @@ const SplitClaimPage = () => {
                     <span className="muted"> · paid the bill</span>
                   )}
                   {guest?.completedAt && !rowIsPayer && (
-                    <span style={{ color: "var(--owed, #34d399)" }}> · paid ✓</span>
+                    <span style={{ color: "var(--owed, var(--green))" }}> · paid ✓</span>
                   )}
                 </span>
                 <span style={{ fontWeight: 600 }}>
