@@ -4,6 +4,7 @@ import 'package:amplify_flutter/amplify_flutter.dart' hide ApiException;
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
+import '../core/app_theme.dart';
 import '../core/auth_service.dart';
 import '../core/deep_links.dart';
 import '../core/share_service.dart';
@@ -169,16 +170,16 @@ class _RootGateState extends State<RootGate> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.cloud_off_rounded,
                   size: 40,
-                  color: Colors.white38,
+                  color: context.colors.text3,
                 ),
                 const SizedBox(height: 12),
                 Text(
                   _error!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70),
+                  style: TextStyle(color: context.colors.text2),
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(

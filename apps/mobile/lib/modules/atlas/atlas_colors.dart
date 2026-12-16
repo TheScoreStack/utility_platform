@@ -15,15 +15,15 @@ const Map<String, Color> atlasCircleHues = {
   'slate': Color(0xFF94A3B8),
 };
 
-Color circleHue(String? key) => atlasCircleHues[key] ?? AppColors.accent;
+Color circleHue(String? key) => atlasCircleHues[key] ?? AppPalette.dark.accent;
 
 /// The tint for a lens: the circle's hue, or the accent for "All".
 Color lensColor(AtlasLens lens, List<AtlasCircle> circles) {
-  if (lens.circle == 'all') return AppColors.accent;
+  if (lens.circle == 'all') return AppPalette.dark.accent;
   for (final c in circles) {
     if (c.circleId == lens.circle) return circleHue(c.color);
   }
-  return AppColors.accent;
+  return AppPalette.dark.accent;
 }
 
 /// Atlas-specific surfaces.

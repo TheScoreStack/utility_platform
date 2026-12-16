@@ -128,9 +128,9 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
                 children: [
-                  const Text(
+                  Text(
                     'One trip per line: where, the year (or month), and who with.',
-                    style: TextStyle(color: Colors.white60),
+                    style: TextStyle(color: context.colors.text2),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -164,7 +164,7 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
                       children: [
                         Text(
                           '${drafts.length} ${drafts.length == 1 ? 'DRAFT' : 'DRAFTS'}',
-                          style: kEyebrow,
+                          style: sectionHeaderStyle(context),
                         ),
                         const Spacer(),
                         TextButton.icon(
@@ -182,8 +182,8 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
               ),
             ),
             DecoratedBox(
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Colors.white10)),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: context.colors.separator)),
               ),
               child: SafeArea(
                 top: false,
@@ -257,9 +257,9 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
           children: [
             const SizedBox(height: 4),
             if (d.start == null)
-              const Text(
+              Text(
                 'No year yet: add one to the line and read again',
-                style: TextStyle(color: AppColors.warning),
+                style: TextStyle(color: context.colors.orange),
               ),
             Text(
               [
@@ -271,7 +271,7 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
                   ),
                 for (final c in circles) c.name,
               ].join('  ·  '),
-              style: const TextStyle(color: Colors.white60),
+              style: TextStyle(color: context.colors.text2),
             ),
             const SizedBox(height: 6),
             Wrap(
@@ -284,31 +284,31 @@ class _QuickAddScreenState extends State<QuickAddScreen> {
                     label: Text('${p.name}, ${p.countryCode}'),
                     side: BorderSide(
                       color: circles.isEmpty
-                          ? Colors.white12
+                          ? context.colors.surface2
                           : circleHue(circles.first.color),
                     ),
                   ),
                 for (final u in d.unresolved)
                   Chip(
                     visualDensity: VisualDensity.compact,
-                    avatar: const Icon(
+                    avatar: Icon(
                       Icons.help_outline_rounded,
                       size: 16,
-                      color: AppColors.warning,
+                      color: context.colors.orange,
                     ),
                     label: Text(u),
-                    side: const BorderSide(color: AppColors.warning),
+                    side: BorderSide(color: context.colors.orange),
                   ),
               ],
             ),
             // Only say "no places" when that's the reason; a missing year
             // already shows in the date line above.
             if (d.places.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
                   'No places found on this line. Add it with + instead.',
-                  style: TextStyle(color: AppColors.warning, fontSize: 12),
+                  style: TextStyle(color: context.colors.orange, fontSize: 12),
                 ),
               ),
           ],

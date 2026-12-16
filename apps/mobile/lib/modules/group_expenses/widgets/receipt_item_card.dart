@@ -60,7 +60,7 @@ class ReceiptItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final needsAssignees = item.amount > 0 && item.assignedMemberIds.isEmpty;
     final shareCount = item.assignedMemberIds.length;
-    const amber = AppColors.warning;
+    final amber = context.colors.orange;
 
     return Dismissible(
       key: ValueKey(item.id),
@@ -74,7 +74,7 @@ class ReceiptItemCard extends StatelessWidget {
         padding: const EdgeInsets.only(right: 24),
         margin: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
-          color: AppColors.danger.withValues(alpha: 0.85),
+          color: context.colors.red.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Icon(Icons.delete_outline, color: Colors.white),
@@ -83,7 +83,7 @@ class ReceiptItemCard extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 4),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: needsAssignees ? amber : Colors.white10),
+          side: needsAssignees ? BorderSide(color: amber) : BorderSide.none,
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -121,8 +121,8 @@ class ReceiptItemCard extends StatelessWidget {
                       decoration: InputDecoration(
                         hintText: '0.00',
                         prefixText: currencySymbol(currency),
-                        prefixStyle: const TextStyle(
-                          color: Colors.white38,
+                        prefixStyle: TextStyle(
+                          color: context.colors.text3,
                           fontSize: 13,
                         ),
                         isDense: true,
@@ -169,7 +169,7 @@ class ReceiptItemCard extends StatelessWidget {
                 Text(
                   '${formatCurrency(item.amount / shareCount, currency)} each · '
                   '$shareCount ${shareCount == 1 ? 'person' : 'people'}',
-                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  style: TextStyle(fontSize: 12, color: context.colors.text2),
                 ),
             ],
           ),

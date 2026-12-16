@@ -142,7 +142,7 @@ class AtlasCircleChipRow extends StatelessWidget {
           label: Text(label),
           selectedColor: color.withValues(alpha: 0.22),
           side: BorderSide(
-            color: selected ? color : Colors.white.withValues(alpha: 0.12),
+            color: selected ? color : context.colors.text.withValues(alpha: 0.12),
           ),
           onSelected: (_) => onLens(lens.copyWith(circle: id)),
         ),
@@ -162,7 +162,7 @@ class AtlasCircleChipRow extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(16, 0, 40, 0),
           children: [
-            chip('all', 'All', AppColors.accent),
+            chip('all', 'All', context.colors.accent),
             for (final c in circles)
               chip(c.circleId, c.name, circleHue(c.color)),
           ],

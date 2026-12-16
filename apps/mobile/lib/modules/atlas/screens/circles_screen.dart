@@ -58,12 +58,12 @@ class CirclesScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 4, 20, 12),
                 child: Text(
                   'Circles are the people you travel with. Pick one on the '
                   'map to see only the places you went together.',
-                  style: TextStyle(color: Colors.white60),
+                  style: TextStyle(color: context.colors.text2),
                 ),
               ),
               for (final c in circles)
@@ -125,7 +125,7 @@ class _CircleTile extends StatelessWidget {
         ].join('  ·  '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white54),
+        style: TextStyle(color: context.colors.text2),
       ),
       trailing: const Icon(Icons.chevron_right_rounded),
     );
@@ -260,7 +260,7 @@ class _CircleDetail extends StatelessWidget {
                           TextButton(
                             onPressed: () => Navigator.pop(ctx, true),
                             style: TextButton.styleFrom(
-                              foregroundColor: AppColors.danger,
+                              foregroundColor: context.colors.red,
                             ),
                             child: const Text('Delete'),
                           ),
@@ -278,24 +278,24 @@ class _CircleDetail extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(0, 8, 0, 32),
             children: [
               if (circle.builtIn)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
                   child: Text(
                     'Solo is built in: trips you took on your own.',
-                    style: TextStyle(color: Colors.white60),
+                    style: TextStyle(color: context.colors.text2),
                   ),
                 ),
               if (!circle.builtIn) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                  child: Text('PEOPLE', style: kEyebrow),
+                  child: Text('People', style: sectionHeaderStyle(context)),
                 ),
                 if (members.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
                     child: Text(
                       'No one here yet.',
-                      style: TextStyle(color: Colors.white54),
+                      style: TextStyle(color: context.colors.text2),
                     ),
                   ),
                 for (final p in members)
@@ -387,7 +387,7 @@ class _CircleDetail extends StatelessWidget {
               const SizedBox(height: 24),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Text('TRIPS', style: kEyebrow),
+                child: Text('Trips', style: sectionHeaderStyle(context)),
               ),
               for (final t in applyLens(
                 store.trips,

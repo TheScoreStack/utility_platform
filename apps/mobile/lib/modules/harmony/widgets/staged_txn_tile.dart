@@ -45,14 +45,14 @@ class StagedTxnTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amountColor = txn.isInflow ? AppColors.positive : AppColors.danger;
+    final amountColor = txn.isInflow ? context.colors.green : context.colors.red;
     final sign = txn.isInflow ? '+' : '−';
     final reviewed = !txn.isPending;
 
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Colors.white10),
+        side: BorderSide(color: context.colors.separator),
       ),
       child: Opacity(
         opacity: reviewed ? 0.55 : 1,
@@ -80,9 +80,9 @@ class StagedTxnTile extends StatelessWidget {
                             txn.txnDate,
                             if (txn.counterparty != null) txn.counterparty!,
                           ].join(' · '),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white54,
+                            color: context.colors.text2,
                           ),
                         ),
                       ],
@@ -119,24 +119,24 @@ class StagedTxnTile extends StatelessWidget {
                   if (txn.suggestedCategory != null)
                     _Badge(
                       label: txn.suggestedCategory!,
-                      color: AppColors.accent,
+                      color: context.colors.accent,
                     ),
                   if (txn.isDuplicate)
-                    const _Badge(
+                    _Badge(
                       label: 'Possible duplicate',
-                      color: AppColors.warning,
+                      color: context.colors.orange,
                     ),
                   if (txn.isLikelyInternalTransfer)
-                    const _Badge(
+                    _Badge(
                       label: 'Internal transfer?',
-                      color: AppColors.warning,
+                      color: context.colors.orange,
                     ),
                   if (txn.status == 'CONFIRMED') ...[
                     _Badge(
                       label: txn.reviewedByName != null
                           ? 'Confirmed by ${txn.reviewedByName}'
                           : 'Confirmed',
-                      color: AppColors.positive,
+                      color: context.colors.green,
                     ),
                     if (onUndo != null)
                       ActionChip(
@@ -151,7 +151,7 @@ class StagedTxnTile extends StatelessWidget {
                       label: txn.reviewedByName != null
                           ? 'Skipped by ${txn.reviewedByName}'
                           : 'Skipped',
-                      color: Colors.white54,
+                      color: context.colors.text2,
                     ),
                     if (onRestore != null)
                       ActionChip(

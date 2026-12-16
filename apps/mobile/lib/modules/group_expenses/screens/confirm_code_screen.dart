@@ -154,7 +154,7 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
       ),
       extendBodyBehindAppBar: true,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.headerGradient),
+        decoration: BoxDecoration(color: context.colors.bg),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -163,22 +163,22 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Card(
                   margin: EdgeInsets.zero,
+                  color: Colors.transparent,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: const BorderSide(color: Colors.white10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const CircleAvatar(
+                        CircleAvatar(
                           radius: 32,
-                          backgroundColor: Colors.white10,
+                          backgroundColor: context.colors.surface2,
                           child: Icon(
                             Icons.mark_email_read_rounded,
                             size: 30,
-                            color: Color(0xFFA5B4FC),
+                            color: context.colors.accent,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -191,7 +191,7 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                         Text(
                           'We sent a 6-digit code to ${widget.email}.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white70),
+                          style: TextStyle(color: context.colors.text2),
                         ),
                         const SizedBox(height: 24),
                         TextField(
@@ -217,7 +217,7 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                             hintStyle: TextStyle(
                               fontSize: 28,
                               letterSpacing: 12,
-                              color: Colors.white.withValues(alpha: 0.25),
+                              color: context.colors.text.withValues(alpha: 0.25),
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
@@ -233,7 +233,6 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                             onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
                               labelText: 'New password',
-                              border: const OutlineInputBorder(),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscurePassword
@@ -255,8 +254,8 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               color: showPasswordHintAsError
-                                  ? AppColors.warning
-                                  : Colors.white54,
+                                  ? context.colors.orange
+                                  : context.colors.text2,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -268,7 +267,6 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                             onSubmitted: (_) => _submit(),
                             decoration: const InputDecoration(
                               labelText: 'Confirm new password',
-                              border: OutlineInputBorder(),
                             ),
                           ),
                         ],
@@ -276,8 +274,8 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                           const SizedBox(height: 12),
                           Text(
                             _error!,
-                            style: const TextStyle(
-                              color: AppColors.danger,
+                            style: TextStyle(
+                              color: context.colors.red,
                               fontSize: 13,
                             ),
                           ),

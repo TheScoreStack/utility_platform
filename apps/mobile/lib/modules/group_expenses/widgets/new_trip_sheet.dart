@@ -144,7 +144,6 @@ class _NewTripSheetState extends State<_NewTripSheet> {
                 decoration: const InputDecoration(
                   labelText: 'Trip name',
                   hintText: 'Tahoe ski weekend',
-                  border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 14),
@@ -176,7 +175,6 @@ class _NewTripSheetState extends State<_NewTripSheet> {
                 initialValue: _currency,
                 decoration: const InputDecoration(
                   labelText: 'Currency',
-                  border: OutlineInputBorder(),
                   isDense: true,
                 ),
                 items: kTripCurrencyOptions
@@ -197,7 +195,7 @@ class _NewTripSheetState extends State<_NewTripSheet> {
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),
@@ -245,7 +243,6 @@ class _DateField extends StatelessWidget {
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
           isDense: true,
           suffixIcon: value == null
               ? const Icon(Icons.calendar_today_rounded, size: 18)
@@ -259,7 +256,7 @@ class _DateField extends StatelessWidget {
           value == null ? 'Optional' : DateFormat.yMMMd().format(value!),
           style: TextStyle(
             fontSize: 14,
-            color: value == null ? Colors.white38 : Colors.white,
+            color: value == null ? context.colors.text3 : Colors.white,
           ),
         ),
       ),

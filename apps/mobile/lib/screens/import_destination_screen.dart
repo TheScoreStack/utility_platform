@@ -210,8 +210,7 @@ class _ImportDestinationScreenState extends State<ImportDestinationScreen> {
         children: [
           Card(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: Colors.white10),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: ListTile(
               leading: Icon(switch (kind) {
@@ -225,7 +224,7 @@ class _ImportDestinationScreenState extends State<ImportDestinationScreen> {
                 _bytes == null
                     ? 'Reading…'
                     : '${(_bytes!.length / 1024).ceil()} KB',
-                style: const TextStyle(fontSize: 12, color: Colors.white54),
+                style: TextStyle(fontSize: 12, color: context.colors.text2),
               ),
             ),
           ),
@@ -233,18 +232,18 @@ class _ImportDestinationScreenState extends State<ImportDestinationScreen> {
             const SizedBox(height: 10),
             Text(
               _error!,
-              style: const TextStyle(color: AppColors.danger, fontSize: 13),
+              style: TextStyle(color: context.colors.red, fontSize: 13),
             ),
           ],
           const SizedBox(height: 16),
           if (kind == SharedFileKind.unsupported)
-            const Text(
+            Text(
               'This file type is not supported. Share a PDF, CSV, or an '
               'image of a statement or receipt.',
-              style: TextStyle(color: Colors.white70),
+              style: TextStyle(color: context.colors.text2),
             )
           else if (trips == null) ...[
-            Text('SEND TO', style: eyebrowStyle()),
+            Text('Send to', style: sectionHeaderStyle(context)),
             const SizedBox(height: 8),
             _destinationTile(
               icon: Icons.volunteer_activism_rounded,
@@ -266,13 +265,12 @@ class _ImportDestinationScreenState extends State<ImportDestinationScreen> {
               const Center(child: CircularProgressIndicator()),
             ],
           ] else ...[
-            Text('WHICH TRIP?', style: eyebrowStyle()),
+            Text('Which trip?', style: sectionHeaderStyle(context)),
             const SizedBox(height: 8),
             for (final item in trips)
               Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Colors.white10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: ListTile(
                   title: Text(item.trip.name),
@@ -300,15 +298,14 @@ class _ImportDestinationScreenState extends State<ImportDestinationScreen> {
   }) {
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Colors.white10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
-        leading: Icon(icon, color: AppColors.accent),
+        leading: Icon(icon, color: context.colors.accent),
         title: Text(title),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(fontSize: 12, color: Colors.white54),
+          style: TextStyle(fontSize: 12, color: context.colors.text2),
         ),
         trailing: const Icon(Icons.chevron_right_rounded),
         enabled: enabled,

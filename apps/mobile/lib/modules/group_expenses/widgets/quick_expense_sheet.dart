@@ -341,9 +341,9 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 16,
+          left: 16,
+          right: 16,
+          top: 0,
           bottom: MediaQuery.of(context).viewInsets.bottom + 16,
         ),
         child: SingleChildScrollView(
@@ -351,24 +351,39 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                _isEditing
-                    ? (widget.initialExpense!.draft
-                          ? 'Edit draft'
-                          : 'Edit expense')
-                    : 'Quick expense',
-                style: Theme.of(context).textTheme.titleMedium,
+              Row(
+                children: [
+                  SizedBox(
+                    width: 80,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(44, 36),
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      _isEditing
+                          ? (widget.initialExpense!.draft
+                                ? 'Edit draft'
+                                : 'Edit expense')
+                          : 'Quick expense',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(width: 80),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                switch (_splitMode) {
-                  'percent' => 'Split by percentage of the total.',
-                  'exact' => 'Enter exactly what each person owes.',
-                  _ => 'Split evenly across everyone selected.',
-                },
-                style: const TextStyle(fontSize: 12, color: Colors.white70),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               TextField(
                 controller: _amountController,
                 autofocus: true,
@@ -391,27 +406,28 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                   hintStyle: TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.25),
+                    color: context.colors.text.withValues(alpha: 0.25),
                   ),
                   // Muted currency symbol so the amount reads unambiguously.
                   prefixText: '${currencySymbol(_currency)} ',
-                  prefixStyle: const TextStyle(
+                  prefixStyle: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white38,
+                    color: context.colors.text3,
                   ),
+                  filled: false,
                   border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
                 ),
               ),
+              const SizedBox(height: 8),
               TextField(
                 controller: _descriptionController,
                 enabled: !_saving,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'What was it for?',
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(hintText: 'What was it for?'),
               ),
               const SizedBox(height: 10),
               SizedBox(
@@ -425,7 +441,6 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                           child: ChoiceChip(
                             label: Text('${category.icon} ${category.label}'),
                             selected: _categoryId == category.id,
-                            visualDensity: VisualDensity.compact,
                             onSelected: _saving
                                 ? null
                                 : (_) {
@@ -443,15 +458,17 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                       .toList(),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 20),
               Row(
                 children: [
-                  Text('PAID BY', style: eyebrowStyle()),
+                  Text('Paid by', style: sectionHeaderStyle(context)),
                   const SizedBox(width: 16),
                   Expanded(
                     child: DropdownButton<String>(
                       value: _payerId,
                       isExpanded: true,
+                      underline: const SizedBox.shrink(),
+                      borderRadius: BorderRadius.circular(12),
                       onChanged: _saving
                           ? null
                           : (value) {
@@ -486,10 +503,16 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
+              Text(switch (_splitMode) {
+                'percent' => 'Split by percentage',
+                'exact' => 'Split by exact amounts',
+                _ => 'Split evenly between',
+              }, style: sectionHeaderStyle(context)),
+              const SizedBox(height: 8),
               Wrap(
-                spacing: 6,
-                runSpacing: 2,
+                spacing: 8,
+                runSpacing: 8,
                 children: _members
                     .map(
                       (member) => MemberToggleChip(
@@ -520,9 +543,7 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                 ],
                 selected: {_splitMode},
                 showSelectedIcon: false,
-                style: const ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                ),
+                expandedInsets: EdgeInsets.zero,
                 onSelectionChanged: _saving
                     ? null
                     : (selection) {
@@ -538,8 +559,7 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                 const SizedBox(height: 8),
                 ..._members
                     .where(
-                      (member) =>
-                          _selectedMemberIds.contains(member.memberId),
+                      (member) => _selectedMemberIds.contains(member.memberId),
                     )
                     .map(
                       (member) => Padding(
@@ -577,7 +597,6 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                                 decoration: InputDecoration(
                                   hintText: '0',
                                   isDense: true,
-                                  border: const OutlineInputBorder(),
                                   prefixText: _splitMode == 'exact'
                                       ? '${currencySymbol(_currency)} '
                                       : null,
@@ -597,10 +616,10 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                       : '${formatCurrency(_selectedSharesSum, _currency)} of '
                             '${formatCurrency(_amount, _currency)}',
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: _blockedReason == null
-                        ? Colors.white70
-                        : AppColors.warning,
+                        ? context.colors.text2
+                        : context.colors.orange,
                   ),
                 ),
               ],
@@ -610,14 +629,14 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                   '${formatCurrency(perHead, _currency)} each · '
                   '${_selectedMemberIds.length} '
                   '${_selectedMemberIds.length == 1 ? 'person' : 'people'}',
-                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  style: TextStyle(fontSize: 13, color: context.colors.text2),
                 ),
               ],
               if (!_isEditing && _splitMode == 'even') ...[
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Text('REPEATS', style: eyebrowStyle()),
+                    Text('Repeats', style: sectionHeaderStyle(context)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: SegmentedButton<String>(
@@ -631,9 +650,6 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                         ],
                         selected: {_cadence},
                         showSelectedIcon: false,
-                        style: const ButtonStyle(
-                          visualDensity: VisualDensity.compact,
-                        ),
                         onSelectionChanged: _saving
                             ? null
                             : (selection) {
@@ -650,7 +666,7 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                     'Adds this expense automatically every '
                     '${_cadence == 'weekly' ? 'week' : 'month'} — manage it '
                     'from the Recurring section.',
-                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                    style: TextStyle(fontSize: 13, color: context.colors.text2),
                   ),
                 ],
               ],
@@ -658,7 +674,7 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),
@@ -666,9 +682,7 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                 onPressed: blockedReason == null && !_saving
                     ? () => _save(draft: false)
                     : null,
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
+                style: FilledButton.styleFrom(minimumSize: const Size(64, 50)),
                 child: _saving && !_savingAsDraft
                     ? const SizedBox(
                         width: 20,
@@ -681,18 +695,11 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                       ),
               ),
               if (!_isEditing && _cadence == 'none') ...[
-                const SizedBox(height: 8),
-                OutlinedButton(
+                const SizedBox(height: 4),
+                TextButton(
                   onPressed: blockedReason == null && !_saving
                       ? () => _save(draft: true)
                       : null,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: BorderSide(
-                      color: AppColors.warning.withValues(alpha: 0.45),
-                    ),
-                    foregroundColor: AppColors.warning,
-                  ),
                   child: _saving && _savingAsDraft
                       ? const SizedBox(
                           width: 20,
@@ -701,22 +708,12 @@ class _QuickExpenseSheetState extends State<_QuickExpenseSheet> {
                         )
                       : const Text('Save as draft'),
                 ),
-                const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Only you can see drafts until you publish.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Colors.white70),
+                  style: TextStyle(fontSize: 13, color: context.colors.text2),
                 ),
               ],
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: _saving
-                    ? null
-                    : () => Navigator.of(context).pop(),
-                child: Text(
-                  _isEditing ? 'Cancel — keep it as it was' : 'Cancel',
-                ),
-              ),
             ],
           ),
         ),

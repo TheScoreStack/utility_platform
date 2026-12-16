@@ -71,12 +71,12 @@ void main() {
 
     expect(find.text('Atlas'), findsOneWidget);
     expect(find.text('Napa anniversary'), findsOneWidget);
-    expect(find.text('COUNTRIES'), findsOneWidget);
+    expect(find.text('Countries'), findsOneWidget);
 
     await tester.tap(find.text('Flights'));
     await tester.pumpAndSettle();
     expect(store.lens.mode, 'flights');
-    expect(find.text('MILES'), findsOneWidget);
+    expect(find.text('Miles'), findsOneWidget);
 
     await tester.tap(find.text('Wife'));
     await tester.pumpAndSettle();
@@ -157,7 +157,7 @@ void main() {
       () => Future<void>.delayed(const Duration(seconds: 2)),
     );
     await tester.pump();
-    expect(find.text('TRAVEL'), findsOneWidget);
+    expect(find.text('Travel'), findsOneWidget);
 
     await pumpScreen(tester, (store) => CirclesScreen(store: store));
     expect(find.text('Barbershop'), findsOneWidget);
@@ -291,7 +291,7 @@ void main() {
     // Add a stop from the search sheet's quick picks.
     await tester.tap(find.text('Add a place'));
     await tester.pumpAndSettle();
-    expect(find.text('QUICK PICKS'), findsOneWidget);
+    expect(find.text('Quick picks'), findsOneWidget);
     await tester.tap(find.byType(ActionChip).first);
     await tester.pumpAndSettle();
     expect(find.text('Add another stop'), findsOneWidget);

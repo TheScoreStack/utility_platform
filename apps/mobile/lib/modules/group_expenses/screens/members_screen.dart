@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/api_client.dart';
 import '../../../core/app_theme.dart';
+import '../../../core/grouped_list.dart';
 import '../../../models/models.dart';
 import '../widgets/member_avatar.dart';
 
@@ -32,14 +33,16 @@ class _MembersScreenState extends State<MembersScreen> {
   String _methodsSummary(TripMember member) {
     final methods = member.paymentMethods;
     if (methods == null || methods.isEmpty) return 'No payment methods yet';
-    return methods.orderedKeys.map((key) {
-      final label = switch (key) {
-        'venmo' => 'Venmo',
-        'paypal' => 'PayPal',
-        _ => 'Zelle',
-      };
-      return methods.primary == key ? '$label ★' : label;
-    }).join(' · ');
+    return methods.orderedKeys
+        .map((key) {
+          final label = switch (key) {
+            'venmo' => 'Venmo',
+            'paypal' => 'PayPal',
+            _ => 'Zelle',
+          };
+          return methods.primary == key ? '$label ★' : label;
+        })
+        .join(' · ');
   }
 
   Future<void> _confirmRemove(TripMember member) async {
@@ -67,13 +70,13 @@ class _MembersScreenState extends State<MembersScreen> {
                           'you have no recorded expenses or settlements.'
                     : 'This only works while they have no recorded expenses '
                           'or settlements.',
-                style: const TextStyle(fontSize: 13, color: Colors.white70),
+                style: TextStyle(fontSize: 13, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Navigator.of(sheetContext).pop(true),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.danger,
+                  backgroundColor: context.colors.red,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: Text(leaving ? 'Leave trip' : 'Remove'),
@@ -147,7 +150,7 @@ class _MembersScreenState extends State<MembersScreen> {
                 'Everything ${member.displayName} is on — expenses, shares '
                 'and settlements — moves onto your account, and the '
                 'placeholder is removed. This can’t be undone.',
-                style: const TextStyle(fontSize: 13, color: Colors.white70),
+                style: TextStyle(fontSize: 13, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               FilledButton(
@@ -199,179 +202,101 @@ class _MembersScreenState extends State<MembersScreen> {
   @override
   Widget build(BuildContext context) {
     final currentUserId = widget.summary.currentUserId;
+    final colors = context.colors;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Members'), centerTitle: false),
+      appBar: AppBar(title: const Text('People')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.only(top: 12, bottom: 24),
         children: [
-          ..._members.map((member) {
-            final isSelf = member.memberId == currentUserId;
-            final isTripOwner = member.memberId == _trip.ownerId;
-            // Owners remove others; everyone else can remove themselves.
-            final canRemove =
-                !isTripOwner && (_isOwner ? true : isSelf);
-            final busy = _busyMemberId == member.memberId;
-
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: isSelf
-                      ? AppColors.accent.withValues(alpha: 0.4)
-                      : Colors.white10,
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-                child: Row(
-                  children: [
-                    MemberAvatar(
-                      memberId: member.memberId,
-                      displayName: member.displayName,
-                      radius: 18,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  isSelf
-                                      ? '${member.displayName} (you)'
-                                      : member.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
+          GroupedSection(
+            separatorIndent: 64,
+            children: [
+              for (final member in _members)
+                Builder(
+                  builder: (context) {
+                    final isSelf = member.memberId == currentUserId;
+                    final isTripOwner = member.memberId == _trip.ownerId;
+                    // Owners remove others; everyone else can remove themselves.
+                    final canRemove =
+                        !isTripOwner && (_isOwner ? true : isSelf);
+                    final canClaim = member.placeholder == true;
+                    final busy = _busyMemberId == member.memberId;
+                    final subtitle = [
+                      if (isTripOwner) 'Owner',
+                      if (member.placeholder == true) 'Hasn’t joined yet',
+                      if (member.email != null && member.email!.isNotEmpty)
+                        member.email!,
+                      _methodsSummary(member),
+                    ].join(' · ');
+                    return GroupedRow(
+                      leading: MemberAvatar(
+                        memberId: member.memberId,
+                        displayName: member.displayName,
+                        radius: 18,
+                      ),
+                      title: isSelf
+                          ? '${member.displayName} (you)'
+                          : member.displayName,
+                      subtitle: subtitle,
+                      trailing: busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : (canClaim || canRemove)
+                          ? PopupMenuButton<String>(
+                              tooltip: 'Options for ${member.displayName}',
+                              icon: Icon(
+                                Icons.more_horiz_rounded,
+                                color: colors.accent,
+                              ),
+                              enabled: _busyMemberId == null,
+                              position: PopupMenuPosition.under,
+                              onSelected: (value) {
+                                if (value == 'claim') _confirmClaim(member);
+                                if (value == 'remove') _confirmRemove(member);
+                              },
+                              itemBuilder: (_) => [
+                                if (canClaim)
+                                  const PopupMenuItem(
+                                    value: 'claim',
+                                    child: Text('This is me'),
                                   ),
-                                ),
-                              ),
-                              if (isTripOwner) ...[
-                                const SizedBox(width: 6),
-                                _Badge(
-                                  label: 'Owner',
-                                  color: AppColors.accent,
-                                ),
+                                if (canRemove)
+                                  PopupMenuItem(
+                                    value: 'remove',
+                                    child: Text(
+                                      isSelf
+                                          ? 'Leave trip'
+                                          : 'Remove from trip',
+                                      style: TextStyle(color: colors.red),
+                                    ),
+                                  ),
                               ],
-                              if (member.placeholder == true) ...[
-                                const SizedBox(width: 6),
-                                _Badge(
-                                  label: 'Hasn’t joined',
-                                  color: AppColors.warning,
-                                ),
-                              ],
-                            ],
-                          ),
-                          if (member.email != null &&
-                              member.email!.isNotEmpty)
-                            Text(
-                              member.email!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.white54,
-                              ),
-                            ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _methodsSummary(member),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.white38,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (busy)
-                      const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    else
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (member.placeholder == true)
-                            TextButton(
-                              onPressed: _busyMemberId != null
-                                  ? null
-                                  : () => _confirmClaim(member),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.accent,
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                              ),
-                              child: const Text('That’s me'),
-                            ),
-                          if (canRemove)
-                            TextButton(
-                              onPressed: _busyMemberId != null
-                                  ? null
-                                  : () => _confirmRemove(member),
-                              style: TextButton.styleFrom(
-                                foregroundColor: isSelf
-                                    ? AppColors.warning
-                                    : AppColors.danger,
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                              ),
-                              child: Text(isSelf ? 'Leave' : 'Remove'),
-                            ),
-                        ],
-                      ),
-                  ],
+                            )
+                          : null,
+                    );
+                  },
                 ),
+            ],
+          ),
+          GroupedSection(
+            children: [
+              GroupedRow(
+                leading: Icon(
+                  Icons.person_add_alt_outlined,
+                  color: colors.accent,
+                ),
+                title: 'Invite people',
+                titleColor: colors.accent,
+                onTap: () =>
+                    Navigator.of(context).pop(MembersScreenResult.invite),
               ),
-            );
-          }),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () =>
-                Navigator.of(context).pop(MembersScreenResult.invite),
-            icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
-            label: const Text('Invite people'),
+            ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _Badge({required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(6),
-        color: color.withValues(alpha: 0.15),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 10, color: color),
       ),
     );
   }

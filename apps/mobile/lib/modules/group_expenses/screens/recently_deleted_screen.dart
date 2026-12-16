@@ -56,13 +56,13 @@ class _RecentlyDeletedScreenState extends State<RecentlyDeletedScreen> {
               const SizedBox(height: 6),
               Text(
                 '"$what" will be gone for good — no undo after this.',
-                style: const TextStyle(fontSize: 13, color: Colors.white70),
+                style: TextStyle(fontSize: 13, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Navigator.of(sheetContext).pop(true),
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.danger,
+                  backgroundColor: context.colors.red,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 child: const Text('Delete forever'),
@@ -123,8 +123,7 @@ class _RecentlyDeletedScreenState extends State<RecentlyDeletedScreen> {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Colors.white10),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
@@ -142,9 +141,9 @@ class _RecentlyDeletedScreenState extends State<RecentlyDeletedScreen> {
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: Colors.white54,
+                      color: context.colors.text2,
                     ),
                   ),
                 ],
@@ -175,10 +174,10 @@ class _RecentlyDeletedScreenState extends State<RecentlyDeletedScreen> {
               IconButton(
                 onPressed: _busyId != null ? null : onPurge,
                 tooltip: 'Delete forever',
-                icon: const Icon(
+                icon: Icon(
                   Icons.delete_forever_rounded,
                   size: 20,
-                  color: AppColors.danger,
+                  color: context.colors.red,
                 ),
               ),
             ],
@@ -195,20 +194,20 @@ class _RecentlyDeletedScreenState extends State<RecentlyDeletedScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Recently deleted'), centerTitle: false),
       body: empty
-          ? const Center(
+          ? Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.delete_outline_rounded,
                     size: 44,
-                    color: Colors.white24,
+                    color: context.colors.text3,
                   ),
                   SizedBox(height: 12),
                   Text(
                     'Nothing here.\nDeleted expenses and settlements can be\nrestored from this screen.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white70),
+                    style: TextStyle(color: context.colors.text2),
                   ),
                 ],
               ),

@@ -52,7 +52,7 @@ class StatsScreen extends StatelessWidget {
                   ),
                   const Spacer(),
                   if (years != null)
-                    Text(years, style: const TextStyle(color: Colors.white54)),
+                    Text(years, style: TextStyle(color: context.colors.text2)),
                 ],
               ),
               const SizedBox(height: 16),
@@ -91,7 +91,7 @@ class StatsScreen extends StatelessWidget {
                           side: BorderSide(
                             color: stats.continentCodes.contains(code)
                                 ? hue
-                                : Colors.white10,
+                                : context.colors.surface2,
                           ),
                         ),
                     ],
@@ -127,7 +127,7 @@ class StatsScreen extends StatelessWidget {
               ),
               if (lens.circle == 'all' && byCircle.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                Text('TRIPS BY CIRCLE', style: kEyebrow),
+                Text('Trips by circle', style: sectionHeaderStyle(context)),
                 const SizedBox(height: 10),
                 for (final c in store.circles)
                   if ((byCircle[c.circleId] ?? 0) > 0)
@@ -139,7 +139,7 @@ class StatsScreen extends StatelessWidget {
                     ),
               ],
               const SizedBox(height: 24),
-              Text('FLIGHTS', style: kEyebrow),
+              Text('Flights', style: sectionHeaderStyle(context)),
               const SizedBox(height: 10),
               _FlightsCard(stats: stats, color: hue),
             ],
@@ -177,8 +177,8 @@ class _Progress extends StatelessWidget {
               const Spacer(),
               Text(
                 '$value of $total  ·  ${(fraction * 100).round()}%',
-                style: const TextStyle(
-                  color: Colors.white60,
+                style: TextStyle(
+                  color: context.colors.text2,
                   fontFeatures: kTabularFigures,
                 ),
               ),
@@ -197,7 +197,7 @@ class _Progress extends StatelessWidget {
                 value: v,
                 minHeight: 10,
                 color: color,
-                backgroundColor: Colors.white.withValues(alpha: 0.06),
+                backgroundColor: context.colors.text.withValues(alpha: 0.06),
               ),
             ),
           ),
@@ -271,12 +271,12 @@ class _FlightsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (stats.flights == 0) {
-      return const Card(
+      return Card(
         child: Padding(
           padding: EdgeInsets.all(20),
           child: Text(
             'No flights logged in this lens yet.',
-            style: TextStyle(color: Colors.white54),
+            style: TextStyle(color: context.colors.text2),
           ),
         ),
       );
@@ -286,7 +286,7 @@ class _FlightsCard extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Text(label, style: const TextStyle(color: Colors.white60)),
+          Text(label, style: TextStyle(color: context.colors.text2)),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

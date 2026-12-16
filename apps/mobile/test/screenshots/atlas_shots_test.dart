@@ -1,6 +1,6 @@
 // Renders the Atlas screens at iPhone size with real fonts and writes PNGs,
 // for UX reviews (before/after). Off by default; run with:
-//   ATLAS_SHOT_DIR=/tmp/shots flutter test test/screenshots/atlas_shots_test.dart
+//   ATLAS_SHOT_DIR=/tmp/shots [ATLAS_THEME=light] flutter test test/screenshots/atlas_shots_test.dart
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -27,6 +27,9 @@ import 'package:platform_mobile/modules/atlas/screens/trip_detail_screen.dart';
 import 'package:platform_mobile/modules/atlas/screens/wishlist_screen.dart';
 
 final shotDir = Platform.environment['ATLAS_SHOT_DIR'];
+
+/// ATLAS_THEME=light renders the light theme (default dark).
+final lightTheme = Platform.environment['ATLAS_THEME'] == 'light';
 
 Map<String, dynamic> _json(String path) =>
     jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
@@ -135,7 +138,7 @@ void main() {
         key: boundary,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.dark(),
+          theme: lightTheme ? AppTheme.light() : AppTheme.dark(),
           home: build(store),
         ),
       ),

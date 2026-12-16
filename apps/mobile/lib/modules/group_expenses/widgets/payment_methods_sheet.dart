@@ -197,7 +197,7 @@ class _PaymentMethodsSheetState extends State<_PaymentMethodsSheet> {
                     ? 'Add at least one way friends can pay you. It shows up '
                           'whenever someone settles up with you.'
                     : 'Shown to trip members when they settle up with you.',
-                style: const TextStyle(fontSize: 13, color: Colors.white70),
+                style: TextStyle(fontSize: 13, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -209,11 +209,10 @@ class _PaymentMethodsSheetState extends State<_PaymentMethodsSheet> {
                   labelText: 'Venmo',
                   hintText: '@username',
                   helperText: 'Type @username or paste your profile link',
-                  helperStyle: const TextStyle(
+                  helperStyle: TextStyle(
                     fontSize: 11,
-                    color: Colors.white38,
+                    color: context.colors.text3,
                   ),
-                  border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     onPressed: _working ? null : () => _openHelper('venmo'),
                     icon: const Icon(Icons.open_in_new_rounded, size: 18),
@@ -234,11 +233,10 @@ class _PaymentMethodsSheetState extends State<_PaymentMethodsSheet> {
                   hintText: 'yourname',
                   helperText:
                       'Your paypal.me name — paste the link if you have it',
-                  helperStyle: const TextStyle(
+                  helperStyle: TextStyle(
                     fontSize: 11,
-                    color: Colors.white38,
+                    color: context.colors.text3,
                   ),
-                  border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     onPressed: _working ? null : () => _openHelper('paypal'),
                     icon: const Icon(Icons.open_in_new_rounded, size: 18),
@@ -255,19 +253,18 @@ class _PaymentMethodsSheetState extends State<_PaymentMethodsSheet> {
                 autocorrect: false,
                 keyboardType: TextInputType.emailAddress,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Zelle',
                   hintText: 'Email or phone number',
                   helperText: 'The email or phone tied to Zelle at your bank',
-                  helperStyle: TextStyle(fontSize: 11, color: Colors.white38),
-                  border: OutlineInputBorder(),
+                  helperStyle: TextStyle(fontSize: 11, color: context.colors.text3),
                 ),
               ),
               if (filled.length > 1) ...[
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'Preferred method — shown first when someone pays you.',
-                  style: TextStyle(fontSize: 12, color: Colors.white70),
+                  style: TextStyle(fontSize: 12, color: context.colors.text2),
                 ),
                 const SizedBox(height: 8),
                 Wrap(
@@ -292,7 +289,7 @@ class _PaymentMethodsSheetState extends State<_PaymentMethodsSheet> {
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),

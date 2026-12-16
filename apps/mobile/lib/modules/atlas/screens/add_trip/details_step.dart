@@ -96,9 +96,9 @@ class DetailsStep extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'All optional. Flights add arcs and miles to your map.',
-          style: TextStyle(color: Colors.white54),
+          style: TextStyle(color: context.colors.text2),
         ),
         const SizedBox(height: 16),
         TextField(
@@ -139,7 +139,7 @@ class DetailsStep extends StatelessWidget {
                 Text('Add return ${returnable.mode}'),
                 Text(
                   '${_short(returnable.to!)} → ${_short(returnable.from!)}',
-                  style: const TextStyle(fontSize: 12, color: Colors.white54),
+                  style: TextStyle(fontSize: 12, color: context.colors.text2),
                 ),
               ],
             ),
@@ -154,7 +154,7 @@ class DetailsStep extends StatelessWidget {
           ),
         ),
         const StepSection('Cover photo'),
-        _cover(),
+        _cover(context),
         const StepSection('Rating'),
         StarRating(
           value: draft.rating,
@@ -182,7 +182,7 @@ class DetailsStep extends StatelessWidget {
     );
   }
 
-  Widget _cover() {
+  Widget _cover(BuildContext context) {
     final Widget? image = localCover != null
         ? Image.file(File(localCover!), fit: BoxFit.cover)
         : (draft.coverKey != null && draft.coverUrl != null)
@@ -195,16 +195,16 @@ class DetailsStep extends StatelessWidget {
         height: 150,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.04),
+          color: context.colors.text.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white12),
+          border: Border.all(color: context.colors.separator),
         ),
         child: Stack(
           fit: StackFit.expand,
           children: [
             ?image,
             if (image == null)
-              const Center(
+              Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -212,7 +212,7 @@ class DetailsStep extends StatelessWidget {
                     SizedBox(height: 6),
                     Text(
                       'Add a cover photo',
-                      style: TextStyle(color: Colors.white60),
+                      style: TextStyle(color: context.colors.text2),
                     ),
                   ],
                 ),
@@ -318,13 +318,13 @@ class _LegCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.04),
+            color: context.colors.text.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label.toUpperCase(), style: kEyebrow),
+              Text(label, style: sectionHeaderStyle(context)),
               const SizedBox(height: 4),
               Text(
                 p == null ? 'Choose' : (p.iata ?? p.name),
@@ -333,7 +333,7 @@ class _LegCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: p?.iata != null ? 22 : 15,
                   fontWeight: FontWeight.w700,
-                  color: p == null ? Colors.white38 : Colors.white,
+                  color: p == null ? context.colors.text3 : Colors.white,
                 ),
               ),
               if (p?.iata != null)
@@ -341,7 +341,7 @@ class _LegCard extends StatelessWidget {
                   p!.locality ?? p.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: Colors.white54),
+                  style: TextStyle(fontSize: 12, color: context.colors.text2),
                 ),
             ],
           ),
@@ -371,7 +371,7 @@ class _LegCard extends StatelessWidget {
                       icon: Icon(icon),
                       style: IconButton.styleFrom(
                         backgroundColor: leg.mode == mode
-                            ? AppColors.accent.withValues(alpha: 0.25)
+                            ? context.colors.accent.withValues(alpha: 0.25)
                             : null,
                       ),
                       onPressed: () {
@@ -410,11 +410,11 @@ class _LegCard extends StatelessWidget {
             Row(
               children: [
                 endpoint('From', leg.from, true),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 8),
                   child: Icon(
                     Icons.arrow_forward_rounded,
-                    color: Colors.white38,
+                    color: context.colors.text3,
                   ),
                 ),
                 endpoint('To', leg.to, false),
@@ -423,11 +423,11 @@ class _LegCard extends StatelessWidget {
             // A half-filled leg isn't saved; say so instead of dropping it
             // silently when the trip saves.
             if (!leg.complete)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
                   'Pick both ends, or remove this leg. It won\u2019t be saved half-filled.',
-                  style: TextStyle(color: AppColors.warning, fontSize: 12),
+                  style: TextStyle(color: context.colors.orange, fontSize: 12),
                 ),
               ),
             if (miles != null)
@@ -435,7 +435,7 @@ class _LegCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   '${formatCount(miles)} mi',
-                  style: const TextStyle(color: Colors.white54, fontSize: 12),
+                  style: TextStyle(color: context.colors.text2, fontSize: 12),
                 ),
               ),
             if (leg.mode == 'flight') ...[

@@ -230,9 +230,9 @@ class _JoinTripSheetState extends State<_JoinTripSheet> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Paste an invite link from a trip member.',
-                style: TextStyle(fontSize: 13, color: Colors.white70),
+                style: TextStyle(fontSize: 13, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -245,7 +245,6 @@ class _JoinTripSheetState extends State<_JoinTripSheet> {
                 decoration: const InputDecoration(
                   labelText: 'Invite link',
                   hintText: 'thestackcore.com/group-expenses/join/…',
-                  border: OutlineInputBorder(),
                 ),
               ),
               if (_lookingUp) ...[
@@ -263,9 +262,8 @@ class _JoinTripSheetState extends State<_JoinTripSheet> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white10),
-                    gradient: AppColors.headerGradient,
+                    borderRadius: BorderRadius.circular(12),
+                    color: context.colors.surface,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,9 +280,9 @@ class _JoinTripSheetState extends State<_JoinTripSheet> {
                         alreadyMember
                             ? 'You’re already a member.'
                             : '$memberCount ${memberCount == 1 ? 'person is' : 'people are'} already on this tab.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: Colors.white70,
+                          color: context.colors.text2,
                         ),
                       ),
                     ],
@@ -293,10 +291,10 @@ class _JoinTripSheetState extends State<_JoinTripSheet> {
                 if (!alreadyMember &&
                     (preview['placeholders'] as List?)?.isNotEmpty == true) ...[
                   const SizedBox(height: 14),
-                  const Text(
+                  Text(
                     'Someone already added these people by name — are you one '
                     'of them? Claiming keeps everything assigned to you.',
-                    style: TextStyle(fontSize: 13, color: Colors.white70),
+                    style: TextStyle(fontSize: 13, color: context.colors.text2),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -335,7 +333,7 @@ class _JoinTripSheetState extends State<_JoinTripSheet> {
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),

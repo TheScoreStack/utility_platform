@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/app_theme.dart';
+
 /// Deterministic avatar colors, ported from the web's `seedAvatar`
 /// (`apps/web/src/lib/avatarPalette.ts`): hash the memberId and pick from a
 /// small fixed palette so every screen renders the same color per person.
@@ -44,7 +46,7 @@ String initialsFor(String name) {
   return (parts.first[0] + parts.last[0]).toUpperCase();
 }
 
-/// Initials on a colored circle, seeded from the member id.
+/// Initials on a neutral circle, like iOS Contacts.
 class MemberAvatar extends StatelessWidget {
   final String memberId;
   final String displayName;
@@ -61,12 +63,14 @@ class MemberAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return CircleAvatar(
       radius: radius,
-      backgroundColor: seedAvatarColor(memberId),
+      backgroundColor: context.colors.isDark
+          ? const Color(0xFF636366)
+          : const Color(0xFFAEAEB2),
       child: Text(
         initialsFor(displayName),
         style: TextStyle(
           fontSize: radius * 0.75,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
       ),
@@ -92,43 +96,28 @@ class MemberToggleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = seedAvatarColor(memberId);
-    // Tint treatment: soft fill + colored border/text. Solid saturated color
-    // stays reserved for the circular initials avatars.
-    final tintedText = Color.lerp(color, Colors.white, 0.4)!;
-    return AnimatedScale(
-      scale: selected ? 1.0 : 0.94,
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOut,
-      child: FilterChip(
-        selected: selected,
-        showCheckmark: true,
-        onSelected: (_) {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        avatar: selected
-            ? null
-            : MemberAvatar(
-                memberId: memberId,
-                displayName: displayName,
-                radius: 10,
-              ),
-        label: Text(displayName),
-        labelStyle: TextStyle(
-          fontSize: 13,
-          color: selected ? tintedText : Colors.white70,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-        ),
-        selectedColor: color.withValues(alpha: 0.15),
-        checkmarkColor: tintedText,
-        backgroundColor: Colors.white.withValues(alpha: 0.04),
-        side: BorderSide(
-          color: selected ? color.withValues(alpha: 0.4) : Colors.white10,
-        ),
-        visualDensity: VisualDensity.compact,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    final colors = context.colors;
+    return FilterChip(
+      selected: selected,
+      showCheckmark: true,
+      onSelected: (_) {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      label: Text(displayName),
+      labelStyle: TextStyle(
+        fontSize: 15,
+        color: selected ? colors.accent : colors.text,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
       ),
+      selectedColor: colors.accent.withValues(
+        alpha: colors.isDark ? 0.25 : 0.12,
+      ),
+      checkmarkColor: colors.accent,
+      backgroundColor: colors.isDark ? colors.surface2 : colors.surface,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 }

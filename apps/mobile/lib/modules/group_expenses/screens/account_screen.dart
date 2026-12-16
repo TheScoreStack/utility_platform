@@ -152,16 +152,16 @@ class _AccountScreenState extends State<AccountScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.cloud_off_rounded,
                       size: 40,
-                      color: Colors.white38,
+                      color: context.colors.text3,
                     ),
                     const SizedBox(height: 12),
                     Text(
                       _error ?? 'Could not load your profile.',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70),
+                      style: TextStyle(color: context.colors.text2),
                     ),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
@@ -179,9 +179,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white10),
-                    gradient: AppColors.headerGradient,
+                    borderRadius: BorderRadius.circular(12),
+                    color: context.colors.surface,
                   ),
                   child: Column(
                     children: [
@@ -203,9 +202,9 @@ class _AccountScreenState extends State<AccountScreen> {
                         const SizedBox(height: 4),
                         Text(
                           profile.email!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
-                            color: Colors.white70,
+                            color: context.colors.text2,
                           ),
                         ),
                       ],
@@ -224,14 +223,14 @@ class _AccountScreenState extends State<AccountScreen> {
                         title: const Text('Payment methods'),
                         subtitle: Text(
                           _paymentMethodsSummary,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white54,
+                            color: context.colors.text2,
                           ),
                         ),
-                        trailing: const Icon(
+                        trailing: Icon(
                           Icons.chevron_right_rounded,
-                          color: Colors.white38,
+                          color: context.colors.text3,
                         ),
                         onTap: _openPaymentMethods,
                       ),
@@ -239,9 +238,9 @@ class _AccountScreenState extends State<AccountScreen> {
                       ListTile(
                         leading: const Icon(Icons.password_rounded),
                         title: const Text('Change password'),
-                        trailing: const Icon(
+                        trailing: Icon(
                           Icons.chevron_right_rounded,
-                          color: Colors.white38,
+                          color: context.colors.text3,
                         ),
                         onTap: _openChangePassword,
                       ),
@@ -266,11 +265,11 @@ class _AccountScreenState extends State<AccountScreen> {
                           Icons.notifications_active_rounded,
                         ),
                         title: const Text('Activity notifications'),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'New expenses, settlements, and people joining',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white54,
+                            color: context.colors.text2,
                           ),
                         ),
                         value: profile.notifyActivity,
@@ -281,11 +280,11 @@ class _AccountScreenState extends State<AccountScreen> {
                       SwitchListTile(
                         secondary: const Icon(Icons.mode_comment_outlined),
                         title: const Text('Comment notifications'),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Replies on expenses you added or commented on',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white54,
+                            color: context.colors.text2,
                           ),
                         ),
                         value: profile.notifyComments,
@@ -298,24 +297,18 @@ class _AccountScreenState extends State<AccountScreen> {
                 const SizedBox(height: 16),
                 Card(
                   margin: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(
-                      color: AppColors.danger.withValues(alpha: 0.4),
-                    ),
-                  ),
                   child: ListTile(
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.delete_forever_rounded,
-                      color: AppColors.danger,
+                      color: context.colors.red,
                     ),
-                    title: const Text(
+                    title: Text(
                       'Delete account',
-                      style: TextStyle(color: AppColors.danger),
+                      style: TextStyle(color: context.colors.red),
                     ),
-                    subtitle: const Text(
+                    subtitle: Text(
                       'Permanently removes your login and profile.',
-                      style: TextStyle(fontSize: 12, color: Colors.white54),
+                      style: TextStyle(fontSize: 12, color: context.colors.text2),
                     ),
                     onTap: _openDeleteAccount,
                   ),
@@ -413,7 +406,6 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: 'Current password',
-                  border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     icon: Icon(
                       _obscure
@@ -433,7 +425,6 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   labelText: 'New password',
-                  border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 6),
@@ -441,7 +432,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 showHintAsWarning ? newError : kPasswordRequirementsHint,
                 style: TextStyle(
                   fontSize: 12,
-                  color: showHintAsWarning ? AppColors.warning : Colors.white54,
+                  color: showHintAsWarning ? context.colors.orange : context.colors.text2,
                 ),
               ),
               const SizedBox(height: 12),
@@ -453,14 +444,13 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 onSubmitted: (_) => _submit(),
                 decoration: const InputDecoration(
                   labelText: 'Confirm new password',
-                  border: OutlineInputBorder(),
                 ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),
@@ -543,19 +533,19 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Delete your account?',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.danger,
+                  color: context.colors.red,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Your login and profile are permanently deleted. Expenses you '
                 'added to shared trips stay so balances remain correct.',
-                style: TextStyle(fontSize: 13, color: Colors.white70),
+                style: TextStyle(fontSize: 13, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -567,21 +557,20 @@ class _DeleteAccountSheetState extends State<_DeleteAccountSheet> {
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   labelText: 'Type DELETE to confirm',
-                  border: OutlineInputBorder(),
                 ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _working || !_confirmed ? null : _delete,
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.danger.withValues(alpha: 0.9),
+                  backgroundColor: context.colors.red.withValues(alpha: 0.9),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),

@@ -37,19 +37,19 @@ class ReceiptViewerScreen extends StatelessWidget {
             ),
           );
         },
-        errorBuilder: (context, error, stackTrace) => const Center(
+        errorBuilder: (context, error, stackTrace) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 Icons.broken_image_outlined,
                 size: 44,
-                color: Colors.white38,
+                color: context.colors.text3,
               ),
               SizedBox(height: 12),
               Text(
                 'Could not load the receipt image.',
-                style: TextStyle(color: Colors.white70),
+                style: TextStyle(color: context.colors.text2),
               ),
             ],
           ),
@@ -79,7 +79,7 @@ class ReceiptViewerScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
                 child: IconButton.filledTonal(
                   style: IconButton.styleFrom(
-                    backgroundColor: AppColors.card.withValues(alpha: 0.8),
+                    backgroundColor: context.colors.surface.withValues(alpha: 0.8),
                   ),
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => Navigator.of(context).pop(),

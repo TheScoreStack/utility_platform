@@ -101,20 +101,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
     Widget? suffixIcon,
   }) {
     return InputDecoration(
-      labelText: label,
+      hintText: label,
       prefixIcon: Icon(icon, size: 20),
       suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: AppColors.scaffold.withValues(alpha: 0.6),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.white10),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.accent),
-      ),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
 
@@ -133,7 +122,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ),
       extendBodyBehindAppBar: true,
       body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.headerGradient),
+        decoration: BoxDecoration(color: context.colors.bg),
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -142,22 +131,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 constraints: const BoxConstraints(maxWidth: 420),
                 child: Card(
                   margin: EdgeInsets.zero,
+                  color: Colors.transparent,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: const BorderSide(color: Colors.white10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const CircleAvatar(
+                        CircleAvatar(
                           radius: 32,
-                          backgroundColor: Colors.white10,
+                          backgroundColor: context.colors.surface2,
                           child: Icon(
                             Icons.person_add_alt_1_rounded,
                             size: 30,
-                            color: Color(0xFFA5B4FC),
+                            color: context.colors.accent,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -167,10 +156,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Works on mobile and the web app.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.white70),
+                          style: TextStyle(color: context.colors.text2),
                         ),
                         const SizedBox(height: 24),
                         TextField(
@@ -228,8 +217,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             color: showHintAsWarning
-                                ? AppColors.warning
-                                : Colors.white54,
+                                ? context.colors.orange
+                                : context.colors.text2,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -249,8 +238,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           const SizedBox(height: 12),
                           Text(
                             _error!,
-                            style: const TextStyle(
-                              color: AppColors.danger,
+                            style: TextStyle(
+                              color: context.colors.red,
                               fontSize: 13,
                             ),
                           ),

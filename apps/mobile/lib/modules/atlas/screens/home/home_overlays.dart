@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../widgets/atlas_widgets.dart';
+import '../../../../core/app_theme.dart';
 import '../../atlas_colors.dart';
 import '../../atlas_store.dart';
 
@@ -21,10 +22,10 @@ class AtlasLoadingOrError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_rounded,
               size: 40,
-              color: Colors.white38,
+              color: context.colors.text3,
             ),
             const SizedBox(height: 12),
             const Text('Could not load your atlas'),
@@ -32,7 +33,7 @@ class AtlasLoadingOrError extends StatelessWidget {
             Text(
               store.error!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white54),
+              style: TextStyle(color: context.colors.text2),
             ),
             const SizedBox(height: 16),
             FilledButton(onPressed: store.refresh, child: const Text('Retry')),
@@ -137,9 +138,9 @@ class HomePlacePrompt extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Start your map with home, then add the places you have been.',
-              style: TextStyle(color: Colors.white60),
+              style: TextStyle(color: context.colors.text2),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(

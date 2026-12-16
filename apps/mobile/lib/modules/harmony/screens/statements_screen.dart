@@ -256,7 +256,7 @@ class _StatementsScreenState extends State<StatementsScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: context.colors.red),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete'),
           ),
@@ -329,7 +329,7 @@ class _StatementsScreenState extends State<StatementsScreen> {
               onRefresh: _load,
               child: statements.isEmpty
                   ? ListView(
-                      children: const [
+                      children: [
                         Padding(
                           padding: EdgeInsets.only(top: 120),
                           child: Center(
@@ -342,7 +342,7 @@ class _StatementsScreenState extends State<StatementsScreen> {
                                 'to groups for you. The original file stays '
                                 'on record.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.white70),
+                                style: TextStyle(color: context.colors.text2),
                               ),
                             ),
                           ),
@@ -373,7 +373,7 @@ class _StatementsScreenState extends State<StatementsScreen> {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Colors.white10),
+        side: BorderSide(color: context.colors.separator),
       ),
       child: ListTile(
         leading: statement.isProcessing
@@ -386,7 +386,7 @@ class _StatementsScreenState extends State<StatementsScreen> {
                 statement.isFailed
                     ? Icons.error_outline_rounded
                     : Icons.receipt_long_rounded,
-                color: statement.isFailed ? AppColors.danger : null,
+                color: statement.isFailed ? context.colors.red : null,
               ),
         title: Text(statement.fileName, overflow: TextOverflow.ellipsis),
         subtitle: Text(
@@ -395,7 +395,7 @@ class _StatementsScreenState extends State<StatementsScreen> {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 12,
-            color: statement.isFailed ? AppColors.danger : Colors.white54,
+            color: statement.isFailed ? context.colors.red : context.colors.text2,
           ),
         ),
         trailing: !widget.canWrite

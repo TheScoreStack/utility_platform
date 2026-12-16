@@ -98,7 +98,7 @@ class _MembersScreenState extends State<MembersScreen> {
                 title: Text(_roleLabels[role]!),
                 subtitle: Text(
                   _roleHelpers[role]!,
-                  style: const TextStyle(fontSize: 12, color: Colors.white54),
+                  style: TextStyle(fontSize: 12, color: context.colors.text2),
                 ),
                 trailing: member.role == role
                     ? const Icon(Icons.check_rounded)
@@ -107,13 +107,13 @@ class _MembersScreenState extends State<MembersScreen> {
               ),
             const Divider(height: 8),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.person_remove_rounded,
-                color: AppColors.danger,
+                color: context.colors.red,
               ),
-              title: const Text(
+              title: Text(
                 'Remove access',
-                style: TextStyle(color: AppColors.danger),
+                style: TextStyle(color: context.colors.red),
               ),
               onTap: () => Navigator.of(sheetContext).pop('remove'),
             ),
@@ -165,7 +165,7 @@ class _MembersScreenState extends State<MembersScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: context.colors.red),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Remove'),
           ),
@@ -227,9 +227,9 @@ class _MembersScreenState extends State<MembersScreen> {
                           ? 'Tap a member to change their role or remove '
                                 'access.'
                           : 'Only admins can manage who has access.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.white54,
+                        color: context.colors.text2,
                       ),
                     ),
                   ),
@@ -245,7 +245,7 @@ class _MembersScreenState extends State<MembersScreen> {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Colors.white10),
+        side: BorderSide(color: context.colors.separator),
       ),
       child: ListTile(
         leading: Icon(
@@ -254,7 +254,7 @@ class _MembersScreenState extends State<MembersScreen> {
               : member.role == 'VIEWER'
               ? Icons.visibility_rounded
               : Icons.person_rounded,
-          color: Colors.white54,
+          color: context.colors.text2,
         ),
         title: Text(member.label, overflow: TextOverflow.ellipsis),
         subtitle: Text(
@@ -265,12 +265,12 @@ class _MembersScreenState extends State<MembersScreen> {
           ].join(' · '),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: Colors.white54),
+          style: TextStyle(fontSize: 12, color: context.colors.text2),
         ),
         trailing: isSelf
-            ? const Text('You', style: TextStyle(color: Colors.white54))
+            ? Text('You', style: TextStyle(color: context.colors.text2))
             : isAdmin
-            ? const Icon(Icons.chevron_right_rounded, color: Colors.white38)
+            ? Icon(Icons.chevron_right_rounded, color: context.colors.text3)
             : null,
         onTap: isAdmin && !isSelf ? () => _memberActions(member) : null,
       ),
@@ -388,9 +388,9 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'They need an existing account — search by name or email.',
-                style: TextStyle(fontSize: 12, color: Colors.white70),
+                style: TextStyle(fontSize: 12, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -426,9 +426,9 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
                     subtitle: user.email != null && user.displayName != null
                         ? Text(
                             user.email!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Colors.white54,
+                              color: context.colors.text2,
                             ),
                           )
                         : null,
@@ -437,18 +437,18 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
               if (selected != null) ...[
                 ListTile(
                   dense: true,
-                  leading: const Icon(
+                  leading: Icon(
                     Icons.check_circle_rounded,
                     size: 20,
-                    color: AppColors.positive,
+                    color: context.colors.green,
                   ),
                   title: Text(selected.label),
                   subtitle: selected.email != null
                       ? Text(
                           selected.email!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white54,
+                            color: context.colors.text2,
                           ),
                         )
                       : null,
@@ -460,7 +460,7 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text('ROLE', style: eyebrowStyle()),
+                Text('Role', style: sectionHeaderStyle(context)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
@@ -482,14 +482,14 @@ class _AddMemberSheetState extends State<_AddMemberSheet> {
                 const SizedBox(height: 4),
                 Text(
                   '${_roleHelpers[_role]}.',
-                  style: const TextStyle(fontSize: 12, color: Colors.white54),
+                  style: TextStyle(fontSize: 12, color: context.colors.text2),
                 ),
               ],
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),

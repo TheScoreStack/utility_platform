@@ -160,9 +160,9 @@ class _CommentsSheetState extends State<_CommentsSheet> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 2),
-            const Text(
+            Text(
               'Comments',
-              style: TextStyle(fontSize: 13, color: Colors.white70),
+              style: TextStyle(fontSize: 13, color: context.colors.text2),
             ),
             const SizedBox(height: 12),
             Flexible(
@@ -173,7 +173,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                         child: _error != null
                             ? Text(
                                 _error!,
-                                style: const TextStyle(color: Colors.white70),
+                                style: TextStyle(color: context.colors.text2),
                               )
                             : const SizedBox(
                                 width: 22,
@@ -185,12 +185,12 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                       ),
                     )
                   : comments.isEmpty
-                  ? const Padding(
+                  ? Padding(
                       padding: EdgeInsets.symmetric(vertical: 28),
                       child: Text(
                         'No comments yet — start the conversation.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white54, fontSize: 13),
+                        style: TextStyle(color: context.colors.text2, fontSize: 13),
                       ),
                     )
                   : ListView.builder(
@@ -234,9 +234,9 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                                         Text(
                                           formatShortDate(comment.createdAt) ??
                                               '',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11,
-                                            color: Colors.white38,
+                                            color: context.colors.text3,
                                           ),
                                         ),
                                       ],
@@ -264,10 +264,10 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                                     : IconButton(
                                         onPressed: () => _delete(comment),
                                         visualDensity: VisualDensity.compact,
-                                        icon: const Icon(
+                                        icon: Icon(
                                           Icons.close_rounded,
                                           size: 16,
-                                          color: Colors.white38,
+                                          color: context.colors.text3,
                                         ),
                                         tooltip: 'Delete comment',
                                       ),
@@ -289,7 +289,6 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                     decoration: const InputDecoration(
                       hintText: 'Add a comment…',
                       isDense: true,
-                      border: OutlineInputBorder(),
                     ),
                   ),
                 ),

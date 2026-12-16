@@ -72,11 +72,11 @@ class WhereStep extends StatelessWidget {
         ),
         const StepSection('Stops'),
         if (draft.stops.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: Text(
               'Add a city, country, or airport. You can add several.',
-              style: TextStyle(color: Colors.white54),
+              style: TextStyle(color: context.colors.text2),
             ),
           ),
         ReorderableListView(
@@ -97,7 +97,7 @@ class WhereStep extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(
                   radius: 14,
-                  backgroundColor: AppColors.accent,
+                  backgroundColor: context.colors.accent,
                   child: Text(
                     '${i + 1}',
                     style: const TextStyle(

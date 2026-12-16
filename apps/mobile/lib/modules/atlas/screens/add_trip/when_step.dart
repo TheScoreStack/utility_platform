@@ -121,9 +121,9 @@ class WhenStep extends StatelessWidget {
       children: [
         Text('When was it?', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           'Only remember the year? That works.',
-          style: TextStyle(color: Colors.white54),
+          style: TextStyle(color: context.colors.text2),
         ),
         const SizedBox(height: 16),
         SegmentedButton<String>(
@@ -140,13 +140,13 @@ class WhenStep extends StatelessWidget {
         // Drawn as a field with a chevron so it reads as something to tap.
         if (dates.precision == 'day')
           Material(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: context.colors.text.withValues(alpha: 0.05),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
               side: BorderSide(
                 color: dates.startDay == null
-                    ? AppColors.accent.withValues(alpha: 0.6)
-                    : Colors.white24,
+                    ? context.colors.accent.withValues(alpha: 0.6)
+                    : context.colors.text3,
               ),
             ),
             clipBehavior: Clip.antiAlias,

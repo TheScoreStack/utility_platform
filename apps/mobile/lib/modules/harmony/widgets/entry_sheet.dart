@@ -209,7 +209,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                     : outflow
                     ? 'Money the collective paid out.'
                     : 'Money the collective took in.',
-                style: const TextStyle(fontSize: 12, color: Colors.white70),
+                style: TextStyle(fontSize: 12, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -228,26 +228,26 @@ class _EntrySheetState extends State<_EntrySheet> {
                   fontSize: 34,
                   fontWeight: FontWeight.w700,
                   fontFeatures: kTabularFigures,
-                  color: outflow ? AppColors.danger : AppColors.positive,
+                  color: outflow ? context.colors.red : context.colors.green,
                 ),
                 decoration: InputDecoration(
                   hintText: '0.00',
                   hintStyle: TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.25),
+                    color: context.colors.text.withValues(alpha: 0.25),
                   ),
                   prefixText: '${currencySymbol('USD')} ',
-                  prefixStyle: const TextStyle(
+                  prefixStyle: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white38,
+                    color: context.colors.text3,
                   ),
                   border: InputBorder.none,
                 ),
               ),
               const SizedBox(height: 8),
-              Text('TYPE', style: eyebrowStyle()),
+              Text('Type', style: sectionHeaderStyle(context)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
@@ -268,7 +268,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                 ],
               ),
               const SizedBox(height: 14),
-              Text('VIA', style: eyebrowStyle()),
+              Text('Via', style: sectionHeaderStyle(context)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
@@ -289,7 +289,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                 ],
               ),
               const SizedBox(height: 14),
-              Text('GROUP', style: eyebrowStyle()),
+              Text('Group', style: sectionHeaderStyle(context)),
               const SizedBox(height: 6),
               Wrap(
                 spacing: 6,
@@ -332,7 +332,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Text('REPEATS', style: eyebrowStyle()),
+                    Text('Repeats', style: sectionHeaderStyle(context)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: SegmentedButton<String>(
@@ -366,7 +366,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                     'automatically every '
                     '${_cadence == 'weekly' ? 'week' : 'month'}, starting '
                     'next cycle. Manage it from the web ledger.',
-                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                    style: TextStyle(fontSize: 12, color: context.colors.text2),
                   ),
                 ],
               ],
@@ -374,7 +374,7 @@ class _EntrySheetState extends State<_EntrySheet> {
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),

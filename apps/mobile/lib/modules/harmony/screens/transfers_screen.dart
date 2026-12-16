@@ -90,7 +90,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            style: FilledButton.styleFrom(backgroundColor: context.colors.red),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Delete'),
           ),
@@ -137,7 +137,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
               onRefresh: _load,
               child: transfers.isEmpty
                   ? ListView(
-                      children: const [
+                      children: [
                         Padding(
                           padding: EdgeInsets.only(top: 120),
                           child: Center(
@@ -148,7 +148,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                                 'the unallocated pool) without recording new '
                                 'income or expenses.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(color: Colors.white70),
+                                style: TextStyle(color: context.colors.text2),
                               ),
                             ),
                           ),
@@ -169,7 +169,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Colors.white10),
+        side: BorderSide(color: context.colors.separator),
       ),
       child: ListTile(
         leading: const Icon(Icons.swap_horiz_rounded),
@@ -185,7 +185,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
           ].join(' · '),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12, color: Colors.white54),
+          style: TextStyle(fontSize: 12, color: context.colors.text2),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -334,9 +334,9 @@ class _TransferSheetState extends State<_TransferSheet> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Adjusts group balances without new income or expenses.',
-                style: TextStyle(fontSize: 12, color: Colors.white70),
+                style: TextStyle(fontSize: 12, color: context.colors.text2),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -361,26 +361,26 @@ class _TransferSheetState extends State<_TransferSheet> {
                   hintStyle: TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w700,
-                    color: Colors.white.withValues(alpha: 0.25),
+                    color: context.colors.text.withValues(alpha: 0.25),
                   ),
                   prefixText: '${currencySymbol('USD')} ',
-                  prefixStyle: const TextStyle(
+                  prefixStyle: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white38,
+                    color: context.colors.text3,
                   ),
                   border: InputBorder.none,
                 ),
               ),
               const SizedBox(height: 8),
-              Text('FROM', style: eyebrowStyle()),
+              Text('From', style: sectionHeaderStyle(context)),
               const SizedBox(height: 6),
               _groupChips(
                 selected: _fromGroupId,
                 onChanged: (value) => setState(() => _fromGroupId = value),
               ),
               const SizedBox(height: 14),
-              Text('TO', style: eyebrowStyle()),
+              Text('To', style: sectionHeaderStyle(context)),
               const SizedBox(height: 6),
               _groupChips(
                 selected: _toGroupId,
@@ -401,7 +401,7 @@ class _TransferSheetState extends State<_TransferSheet> {
                 const SizedBox(height: 10),
                 Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                  style: TextStyle(color: context.colors.red, fontSize: 13),
                 ),
               ],
               const SizedBox(height: 16),

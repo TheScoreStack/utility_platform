@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/formatters.dart';
 import '../../../core/split_math.dart';
 import '../../../models/models.dart';
+import '../../../core/app_theme.dart';
 import 'animated_amount.dart';
 import 'member_avatar.dart';
 
@@ -34,10 +35,10 @@ class PerPersonMoneyBar extends StatelessWidget {
         SizedBox(
           height: 64,
           child: result.allocations.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
                     'Assign items to see who owes what',
-                    style: TextStyle(color: Colors.white70, fontSize: 13),
+                    style: TextStyle(color: context.colors.text2, fontSize: 13),
                   ),
                 )
               : ListView.separated(
@@ -65,9 +66,9 @@ class PerPersonMoneyBar extends StatelessWidget {
                           children: [
                             Text(
                               name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.white70,
+                                color: context.colors.text2,
                               ),
                             ),
                             AnimatedAmount(
@@ -89,7 +90,7 @@ class PerPersonMoneyBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: Text(
             caption,
-            style: const TextStyle(fontSize: 12, color: Colors.white70),
+            style: TextStyle(fontSize: 12, color: context.colors.text2),
           ),
         ),
       ],

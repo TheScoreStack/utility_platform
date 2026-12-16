@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app_config.dart';
 import '../../core/api_client.dart';
+import '../../core/app_theme.dart';
 import '../../core/auth_service.dart';
 import 'harmony_api.dart';
 import 'models/harmony_models.dart';
@@ -81,14 +82,14 @@ class _HarmonyModuleScreenState extends State<HarmonyModuleScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 44, color: Colors.white38),
+              Icon(icon, size: 44, color: context.colors.text3),
               const SizedBox(height: 12),
               Text(title, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 6),
               Text(
                 body,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70),
+                style: TextStyle(color: context.colors.text2),
               ),
               if (retry != null) ...[
                 const SizedBox(height: 14),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_config.dart';
+import '../core/grouped_list.dart';
 import '../core/api_client.dart';
 import '../core/auth_service.dart';
 import '../modules/harmony/harmony_api.dart';
@@ -50,80 +51,26 @@ class _ModuleHubState extends State<ModuleHub> {
         .where((module) => !module.restricted || _unlocked.contains(module.id))
         .toList();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('The Stack Core'), centerTitle: false),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemBuilder: (context, index) {
-          final module = modules[index];
-          return _ModuleCard(module: module);
-        },
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
-        itemCount: modules.length,
-      ),
-    );
-  }
-}
-
-class _ModuleCard extends StatelessWidget {
-  final ModuleDefinition module;
-
-  const _ModuleCard({required this.module});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: () {
-        Navigator.of(context).push(MaterialPageRoute(builder: module.builder));
-      },
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: Colors.white10),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF1E1B4B), Color(0xFF0F172A)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return LargeTitleScaffold(
+      title: 'The Stack Core',
+      children: [
+        GroupedSection(
+          separatorIndent: 58,
           children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: Colors.white10,
-              child: Icon(module.icon, size: 26),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              module.name,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              module.description,
-              style: const TextStyle(color: Colors.white70),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: module.tags
-                  .map(
-                    (tag) => Chip(
-                      label: Text(tag),
-                      labelStyle: const TextStyle(fontSize: 12),
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      backgroundColor: Colors.white10,
-                    ),
-                  )
-                  .toList(),
-            ),
+            for (final module in modules)
+              GroupedRow(
+                leading: IconTile(icon: module.icon, color: module.tint),
+                title: module.name,
+                subtitle: module.description,
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: module.builder)),
+              ),
           ],
         ),
-      ),
+      ],
     );
   }
 }

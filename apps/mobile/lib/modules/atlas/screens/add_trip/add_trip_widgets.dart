@@ -7,7 +7,7 @@ const addTripStepTitles = ['Where', 'When', 'Who', 'Details'];
 
 String twoDigits(int n) => n.toString().padLeft(2, '0');
 
-/// Eyebrow header between groups inside a step ("STOPS", "LEGS").
+/// Section header between groups inside a step ("Stops", "Legs").
 class StepSection extends StatelessWidget {
   final String label;
   final Widget? trailing;
@@ -19,7 +19,7 @@ class StepSection extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
     child: Row(
       children: [
-        Text(label.toUpperCase(), style: kEyebrow),
+        Text(label, style: sectionHeaderStyle(context)),
         const Spacer(),
         ?trailing,
       ],

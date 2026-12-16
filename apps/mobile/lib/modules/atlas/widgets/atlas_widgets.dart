@@ -150,15 +150,21 @@ class AtlasCounter extends StatelessWidget {
         RollingNumber(
           value: value,
           plain: plain,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             height: 1.15,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: context.colors.text,
           ),
         ),
         const SizedBox(height: 2),
-        Text(label.toUpperCase(), style: eyebrowStyle(color)),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          // Caption size: three counters share a row.
+          style: sectionHeaderStyle(context, color).copyWith(fontSize: 11),
+        ),
       ],
     );
   }
@@ -205,7 +211,7 @@ class StarRating extends StatelessWidget {
                 size: size,
                 color: (value ?? 0) >= i
                     ? const Color(0xFFFBBF24)
-                    : Colors.white24,
+                    : context.colors.text3,
               ),
             ),
           ),
@@ -253,7 +259,7 @@ class TripTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final circles = [for (final id in trip.circleIds) ?store.circleById(id)];
     final hue = circles.isEmpty
-        ? AppColors.accent
+        ? context.colors.accent
         : circleHue(circles.first.color);
     final country = trip.stops.isNotEmpty
         ? trip.stops.first.place.countryCode
@@ -289,7 +295,7 @@ class TripTile extends StatelessWidget {
         ].where((s) => s.isNotEmpty).join('  ·  '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white54, fontSize: 13),
+        style: TextStyle(color: context.colors.text2, fontSize: 13),
       ),
       trailing: pending
           ? const SizedBox(
@@ -383,7 +389,7 @@ Future<({String name, String color})?> showCircleEditor(
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text('COLOR', style: kEyebrow),
+                Text('Color', style: sectionHeaderStyle(context)),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 12,

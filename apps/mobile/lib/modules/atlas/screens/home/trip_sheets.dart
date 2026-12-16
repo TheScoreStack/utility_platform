@@ -39,7 +39,7 @@ class RecentTripsSheet extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          side: BorderSide(color: context.colors.text.withValues(alpha: 0.08)),
         ),
         child: CustomScrollView(
           controller: controller,
@@ -52,7 +52,7 @@ class RecentTripsSheet extends StatelessWidget {
                     width: 32,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white24,
+                      color: context.colors.text3,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -61,11 +61,11 @@ class RecentTripsSheet extends StatelessWidget {
                     child: Row(
                       children: [
                         Text(
-                          'RECENT TRIPS',
-                          style: eyebrowStyle(Colors.white70),
+                          'Recent trips',
+                          style: sectionHeaderStyle(context, context.colors.text2),
                         ),
                         const Spacer(),
-                        Text('${trips.length}', style: eyebrowStyle()),
+                        Text('${trips.length}', style: sectionHeaderStyle(context)),
                       ],
                     ),
                   ),
@@ -80,7 +80,7 @@ class RecentTripsSheet extends StatelessWidget {
                     store.lens.isFlights
                         ? 'No flights in this lens yet. Add one under Travel on a trip.'
                         : 'No trips here yet. Tap + to add your first.',
-                    style: const TextStyle(color: Colors.white54),
+                    style: TextStyle(color: context.colors.text2),
                   ),
                 ),
               )
@@ -132,7 +132,7 @@ void showPlaceTripsSheet(
               matches.isEmpty
                   ? 'Not yet. Someday?'
                   : '${matches.length} ${matches.length == 1 ? 'trip' : 'trips'}',
-              style: const TextStyle(color: Colors.white54),
+              style: TextStyle(color: context.colors.text2),
             ),
           ),
           Flexible(

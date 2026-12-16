@@ -397,12 +397,12 @@ class _StatementReviewScreenState extends State<StatementReviewScreen> {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                 children: [
                   if (detail != null && detail.transactions.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 60),
                       child: Center(
                         child: Text(
                           'No transactions were found in this statement.',
-                          style: TextStyle(color: Colors.white70),
+                          style: TextStyle(color: context.colors.text2),
                         ),
                       ),
                     ),
@@ -411,7 +411,7 @@ class _StatementReviewScreenState extends State<StatementReviewScreen> {
                       padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
                       child: Text(
                         'TO REVIEW · ${pending.length}',
-                        style: eyebrowStyle(),
+                        style: sectionHeaderStyle(context),
                       ),
                     ),
                     Padding(
@@ -422,9 +422,9 @@ class _StatementReviewScreenState extends State<StatementReviewScreen> {
                                   'chips to change the type or group first.'
                             : 'Your access is read-only — ask an admin to '
                                   'review these.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Colors.white54,
+                          color: context.colors.text2,
                         ),
                       ),
                     ),
@@ -437,13 +437,13 @@ class _StatementReviewScreenState extends State<StatementReviewScreen> {
                             : DismissDirection.horizontal,
                         background: _swipeBackground(
                           alignment: Alignment.centerLeft,
-                          color: AppColors.positive,
+                          color: context.colors.green,
                           icon: Icons.check_rounded,
                           label: 'Confirm',
                         ),
                         secondaryBackground: _swipeBackground(
                           alignment: Alignment.centerRight,
-                          color: Colors.white54,
+                          color: context.colors.text2,
                           icon: Icons.close_rounded,
                           label: 'Skip',
                         ),
@@ -476,7 +476,7 @@ class _StatementReviewScreenState extends State<StatementReviewScreen> {
                       padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
                       child: Text(
                         'REVIEWED · ${reviewed.length}',
-                        style: eyebrowStyle(),
+                        style: sectionHeaderStyle(context),
                       ),
                     ),
                     for (final txn in reviewed)

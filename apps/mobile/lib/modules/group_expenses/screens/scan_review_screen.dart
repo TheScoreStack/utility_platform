@@ -618,7 +618,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(analyzing ? 0 : 10),
                   border: review
-                      ? Border.all(color: Colors.white24)
+                      ? Border.all(color: context.colors.text3)
                       : Border.all(color: Colors.transparent),
                 ),
                 child: Image.memory(
@@ -636,7 +636,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
   }
 
   Widget _buildAnalyzing() {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -649,7 +649,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
           SizedBox(height: 6),
           Text(
             'Pulling out the merchant, items, and totals.',
-            style: TextStyle(fontSize: 13, color: Colors.white70),
+            style: TextStyle(fontSize: 13, color: context.colors.text2),
           ),
         ],
       ),
@@ -663,16 +663,16 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.document_scanner_outlined,
               size: 44,
-              color: Colors.white38,
+              color: context.colors.text3,
             ),
             const SizedBox(height: 12),
             Text(
               _analyzeError ?? 'Could not read the receipt.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: context.colors.text2),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(
@@ -706,8 +706,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
               Card(
                 margin: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: const BorderSide(color: Colors.white10),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Padding(
                   // Extra right padding keeps the merchant field clear of the
@@ -732,9 +731,9 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                       if (dateLabel != null)
                         Text(
                           'Receipt date: $dateLabel',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white70,
+                            color: context.colors.text2,
                           ),
                         ),
                     ],
@@ -811,7 +810,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                     '${_unassignedItemCount == 1 ? 'item stays' : 'items stay'} '
                     'with the payer until claimed — share a split link after '
                     'saving so people can pick their own items.',
-                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                    style: TextStyle(fontSize: 12, color: context.colors.text2),
                   ),
                 ),
               OutlinedButton.icon(
@@ -820,7 +819,6 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                 label: const Text('Add item'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  side: const BorderSide(color: Colors.white10),
                 ),
               ),
               const SizedBox(height: 20),
@@ -862,9 +860,9 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                 ],
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Fees cover delivery, service, and other surcharges.',
-                style: TextStyle(fontSize: 12, color: Colors.white54),
+                style: TextStyle(fontSize: 12, color: context.colors.text2),
               ),
               const SizedBox(height: 12),
               SegmentedButton<String>(
@@ -886,7 +884,7 @@ class _ScanReviewScreenState extends State<ScanReviewScreen> {
                 _extrasSplitMode == 'proportional'
                     ? 'Tax, tip & fees follow each person’s share of the items.'
                     : 'Tax, tip & fees are split evenly across everyone assigned.',
-                style: const TextStyle(fontSize: 12, color: Colors.white70),
+                style: TextStyle(fontSize: 12, color: context.colors.text2),
               ),
             ],
           ),
@@ -957,9 +955,8 @@ class _AmountField extends StatelessWidget {
         labelText: label,
         hintText: '0.00',
         prefixText: '${currencySymbol(currency)} ',
-        prefixStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+        prefixStyle: TextStyle(color: context.colors.text3, fontSize: 14),
         isDense: true,
-        border: const OutlineInputBorder(),
       ),
     );
   }
@@ -1084,7 +1081,7 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
             const SizedBox(height: 16),
             Row(
               children: [
-                Text('PAID BY', style: eyebrowStyle()),
+                Text('Paid by', style: sectionHeaderStyle(context)),
                 const SizedBox(width: 16),
                 Expanded(
                   child: DropdownButton<String>(
@@ -1150,9 +1147,9 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
                           ' + '
                           '${formatCurrency(allocation.extrasAmount, widget.currency)}'
                           ' = ',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Colors.white70,
+                            color: context.colors.text2,
                           ),
                         ),
                         Text(
@@ -1165,7 +1162,7 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
                 }).toList(),
               ),
             ),
-            const Divider(height: 24, color: Colors.white10),
+            Divider(height: 24, color: context.colors.separator),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -1186,7 +1183,7 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
               const SizedBox(height: 10),
               Text(
                 _error!,
-                style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                style: TextStyle(color: context.colors.red, fontSize: 13),
               ),
             ],
             const SizedBox(height: 16),
@@ -1221,9 +1218,9 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   side: BorderSide(
-                    color: AppColors.warning.withValues(alpha: 0.45),
+                    color: context.colors.orange.withValues(alpha: 0.45),
                   ),
-                  foregroundColor: AppColors.warning,
+                  foregroundColor: context.colors.orange,
                 ),
                 child: working && _savingAsDraft
                     ? Row(
@@ -1245,10 +1242,10 @@ class _ConfirmSheetState extends State<_ConfirmSheet> {
                       ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Only you can see drafts until you publish.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: Colors.white70),
+                style: TextStyle(fontSize: 12, color: context.colors.text2),
               ),
             ],
           ],

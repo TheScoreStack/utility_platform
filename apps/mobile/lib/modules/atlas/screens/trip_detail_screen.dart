@@ -54,7 +54,7 @@ class TripDetailScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: context.colors.red),
             child: const Text('Delete'),
           ),
         ],
@@ -92,7 +92,7 @@ class TripDetailScreen extends StatelessWidget {
           for (final id in trip.circleIds) ?store.circleById(id),
         ];
         final hue = circles.isEmpty
-            ? AppColors.accent
+            ? context.colors.accent
             : circleHue(circles.first.color);
         final people = [
           for (final p in store.people)
@@ -135,7 +135,7 @@ class TripDetailScreen extends StatelessWidget {
                               errorBuilder: (_, _, _) =>
                                   ColoredBox(color: hue.withValues(alpha: 0.2)),
                             ),
-                            const DecoratedBox(
+                            DecoratedBox(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
@@ -143,7 +143,7 @@ class TripDetailScreen extends StatelessWidget {
                                   colors: [
                                     Colors.black38,
                                     Colors.transparent,
-                                    AppColors.scaffold,
+                                    context.colors.bg,
                                   ],
                                   stops: [0, 0.5, 1],
                                 ),
@@ -168,8 +168,8 @@ class TripDetailScreen extends StatelessWidget {
                         formatTrip(trip),
                         if (days != null) '$days ${days == 1 ? 'day' : 'days'}',
                       ].join('  ·  '),
-                      style: const TextStyle(
-                        color: Colors.white60,
+                      style: TextStyle(
+                        color: context.colors.text2,
                         fontSize: 15,
                       ),
                     ),
@@ -199,7 +199,7 @@ class TripDetailScreen extends StatelessWidget {
                     TripRouteMap(trip: trip, color: hue),
                     if (trip.stops.isNotEmpty) ...[
                       const SizedBox(height: 22),
-                      Text('STOPS', style: kEyebrow),
+                      Text('Stops', style: sectionHeaderStyle(context)),
                       const SizedBox(height: 6),
                       for (var i = 0; i < trip.stops.length; i++)
                         ListTile(
@@ -221,13 +221,13 @@ class TripDetailScreen extends StatelessWidget {
                           trailing: Icon(
                             placeKindIcon(trip.stops[i].place.kind),
                             size: 18,
-                            color: Colors.white38,
+                            color: context.colors.text3,
                           ),
                         ),
                     ],
                     if (trip.legs.isNotEmpty) ...[
                       const SizedBox(height: 18),
-                      Text('TRAVEL', style: kEyebrow),
+                      Text('Travel', style: sectionHeaderStyle(context)),
                       const SizedBox(height: 6),
                       for (final leg in trip.legs)
                         ListTile(
@@ -251,7 +251,7 @@ class TripDetailScreen extends StatelessWidget {
                     ],
                     if (trip.notes != null && trip.notes!.isNotEmpty) ...[
                       const SizedBox(height: 18),
-                      Text('NOTES', style: kEyebrow),
+                      Text('Notes', style: sectionHeaderStyle(context)),
                       const SizedBox(height: 8),
                       Text(
                         trip.notes!,

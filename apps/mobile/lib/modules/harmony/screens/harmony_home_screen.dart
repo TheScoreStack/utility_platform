@@ -206,7 +206,7 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
                   if (!widget.canWrite && _overview != null) ...[
                     _netCard(_overview!.totals),
                     const SizedBox(height: 16),
-                    Text('GROUPS', style: eyebrowStyle()),
+                    Text('Groups', style: sectionHeaderStyle(context)),
                     const SizedBox(height: 8),
                     ...(() {
                       final summaries = [..._overview!.groupSummaries]
@@ -214,16 +214,16 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
                       return summaries.map(_groupRow);
                     })(),
                     if (_overview!.groupSummaries.isEmpty)
-                      const Text(
+                      Text(
                         'No group activity yet.',
-                        style: TextStyle(color: Colors.white54),
+                        style: TextStyle(color: context.colors.text2),
                       ),
                   ],
                   if (data != null) ...[
                     _netCard(data.totals),
                     ..._reviewNudge(),
                     const SizedBox(height: 16),
-                    Text('GROUPS', style: eyebrowStyle()),
+                    Text('Groups', style: sectionHeaderStyle(context)),
                     const SizedBox(height: 8),
                     ...(() {
                       final summaries = [...data.groupSummaries]
@@ -231,18 +231,18 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
                       return summaries.map(_groupRow);
                     })(),
                     if (data.groupSummaries.isEmpty)
-                      const Text(
+                      Text(
                         'No group activity yet.',
-                        style: TextStyle(color: Colors.white54),
+                        style: TextStyle(color: context.colors.text2),
                       ),
                     const SizedBox(height: 20),
-                    Text('RECENT ENTRIES', style: eyebrowStyle()),
+                    Text('Recent entries', style: sectionHeaderStyle(context)),
                     const SizedBox(height: 8),
                     if (data.entries.isEmpty)
-                      const Text(
+                      Text(
                         'Nothing recorded yet — start with a cash entry or a '
                         'statement import.',
-                        style: TextStyle(color: Colors.white54),
+                        style: TextStyle(color: context.colors.text2),
                       ),
                     ...data.entries.take(15).map(_entryRow),
                   ],
@@ -273,7 +273,7 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
           side: BorderSide(
-            color: (pending > 0 ? AppColors.warning : AppColors.danger)
+            color: (pending > 0 ? context.colors.orange : context.colors.red)
                 .withValues(alpha: 0.45),
           ),
         ),
@@ -283,7 +283,7 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
             pending > 0
                 ? Icons.rule_rounded
                 : Icons.error_outline_rounded,
-            color: pending > 0 ? AppColors.warning : AppColors.danger,
+            color: pending > 0 ? context.colors.orange : context.colors.red,
           ),
           title: Text(label, style: const TextStyle(fontSize: 13)),
           trailing: const Icon(Icons.chevron_right_rounded),
@@ -298,14 +298,14 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: AppColors.headerGradient,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: context.colors.separator),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('NET BALANCE', style: eyebrowStyle()),
+          Text('Net balance', style: sectionHeaderStyle(context)),
           const SizedBox(height: 4),
           Text(
             formatCurrency(totals.net, 'USD'),
@@ -313,7 +313,7 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
               fontSize: 32,
               fontWeight: FontWeight.w700,
               fontFeatures: kTabularFigures,
-              color: positive ? AppColors.positive : AppColors.danger,
+              color: positive ? context.colors.green : context.colors.red,
             ),
           ),
           const SizedBox(height: 12),
@@ -334,8 +334,8 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label.toUpperCase(),
-          style: const TextStyle(fontSize: 10, color: Colors.white54),
+          label,
+          style: TextStyle(fontSize: 13, color: context.colors.text2),
         ),
         Text(
           formatCurrency(amount, 'USD'),
@@ -353,7 +353,7 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Colors.white10),
+        side: BorderSide(color: context.colors.separator),
       ),
       child: ListTile(
         dense: true,
@@ -363,7 +363,7 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
         subtitle: Text(
           'in ${formatCurrency(summary.inflow, 'USD')} · '
           'out ${formatCurrency(summary.outflow, 'USD')}',
-          style: const TextStyle(fontSize: 12, color: Colors.white54),
+          style: TextStyle(fontSize: 12, color: context.colors.text2),
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -373,11 +373,11 @@ class _HarmonyHomeScreenState extends State<HarmonyHomeScreen> {
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 fontFeatures: kTabularFigures,
-                color: positive ? AppColors.positive : AppColors.danger,
+                color: positive ? context.colors.green : context.colors.red,
               ),
             ),
             if (widget.canWrite)
-              const Icon(Icons.chevron_right_rounded, color: Colors.white38),
+              Icon(Icons.chevron_right_rounded, color: context.colors.text3),
           ],
         ),
       ),

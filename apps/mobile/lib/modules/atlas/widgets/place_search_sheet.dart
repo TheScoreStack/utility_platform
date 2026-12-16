@@ -159,7 +159,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('QUICK PICKS', style: eyebrowStyle()),
+          Text('Quick picks', style: sectionHeaderStyle(context)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -236,7 +236,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                         )
                       : null,
                   filled: true,
-                  fillColor: Colors.white.withValues(alpha: 0.05),
+                  fillColor: context.colors.text.withValues(alpha: 0.05),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -252,7 +252,7 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   _error!,
-                  style: const TextStyle(color: AppColors.danger),
+                  style: TextStyle(color: context.colors.red),
                 ),
               ),
             Expanded(
@@ -265,11 +265,11 @@ class _PlaceSearchSheetState extends State<_PlaceSearchSheet> {
                   return ListTile(
                     leading: CircleAvatar(
                       radius: 18,
-                      backgroundColor: Colors.white.withValues(alpha: 0.06),
+                      backgroundColor: context.colors.text.withValues(alpha: 0.06),
                       child: Icon(
                         placeKindIcon(r.kind),
                         size: 18,
-                        color: Colors.white70,
+                        color: context.colors.text2,
                       ),
                     ),
                     title: Text(r.title),

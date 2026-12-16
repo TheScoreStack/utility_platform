@@ -39,7 +39,7 @@ class HarmonyEntryRow extends StatelessWidget {
           _ => Icons.trending_down_rounded,
         },
         size: 20,
-        color: inflow ? AppColors.positive : AppColors.danger,
+        color: inflow ? context.colors.green : context.colors.red,
       ),
       title: Text(
         entry.description ?? entry.source ?? entry.type,
@@ -52,14 +52,14 @@ class HarmonyEntryRow extends StatelessWidget {
           if (showGroup && entry.groupName != null) entry.groupName!,
           if (entry.source != null) entry.source!,
         ].join(' · '),
-        style: const TextStyle(fontSize: 12, color: Colors.white54),
+        style: TextStyle(fontSize: 12, color: context.colors.text2),
       ),
       trailing: Text(
         '${inflow ? '+' : '−'}${formatCurrency(entry.amount, entry.currency)}',
         style: TextStyle(
           fontWeight: FontWeight.w600,
           fontFeatures: kTabularFigures,
-          color: inflow ? AppColors.positive : AppColors.danger,
+          color: inflow ? context.colors.green : context.colors.red,
         ),
       ),
     );
@@ -102,13 +102,13 @@ Future<bool> showHarmonyEntryActions({
               onTap: () => Navigator.of(sheetContext).pop('source'),
             ),
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.delete_outline_rounded,
-              color: AppColors.danger,
+              color: context.colors.red,
             ),
-            title: const Text(
+            title: Text(
               'Delete entry',
-              style: TextStyle(color: AppColors.danger),
+              style: TextStyle(color: context.colors.red),
             ),
             onTap: () => Navigator.of(sheetContext).pop('delete'),
           ),
@@ -170,7 +170,7 @@ Future<bool> showHarmonyEntryActions({
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.danger,
+                backgroundColor: context.colors.red,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Delete'),

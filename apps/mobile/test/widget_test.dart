@@ -11,7 +11,8 @@ void main() {
       MaterialApp(home: ModuleHub(modules: registeredModules)),
     );
 
-    expect(find.text('The Stack Core'), findsOneWidget);
+    // The large title draws once expanded and once collapsed.
+    expect(find.text('The Stack Core'), findsWidgets);
     expect(find.text('Group Expenses'), findsOneWidget);
   });
 }

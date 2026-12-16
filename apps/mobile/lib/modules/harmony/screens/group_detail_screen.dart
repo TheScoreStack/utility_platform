@@ -150,12 +150,12 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                   children: [
                     _summaryCard(summary),
                     const SizedBox(height: 20),
-                    Text('ENTRIES · ${entries.length}', style: eyebrowStyle()),
+                    Text('Entries · ${entries.length}', style: sectionHeaderStyle(context)),
                     const SizedBox(height: 8),
                     if (entries.isEmpty)
-                      const Text(
+                      Text(
                         'Nothing recorded for this group yet.',
-                        style: TextStyle(color: Colors.white54),
+                        style: TextStyle(color: context.colors.text2),
                       ),
                     for (final entry in entries)
                       HarmonyEntryRow(
@@ -169,7 +169,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                       const SizedBox(height: 20),
                       Text(
                         'TRANSFERS · ${transfers.length}',
-                        style: eyebrowStyle(),
+                        style: sectionHeaderStyle(context),
                       ),
                       const SizedBox(height: 8),
                       for (final transfer in transfers)
@@ -196,14 +196,14 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: AppColors.headerGradient,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white10),
+        border: Border.all(color: context.colors.separator),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('GROUP BALANCE', style: eyebrowStyle()),
+          Text('Group balance', style: sectionHeaderStyle(context)),
           const SizedBox(height: 4),
           Text(
             formatCurrency(net, 'USD'),
@@ -211,7 +211,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
               fontSize: 32,
               fontWeight: FontWeight.w700,
               fontFeatures: kTabularFigures,
-              color: positive ? AppColors.positive : AppColors.danger,
+              color: positive ? context.colors.green : context.colors.red,
             ),
           ),
           const SizedBox(height: 12),
@@ -224,9 +224,9 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                     Expanded(
                       child: Text(
                         label,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: Colors.white70,
+                          color: context.colors.text2,
                         ),
                       ),
                     ),
@@ -236,7 +236,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         fontFeatures: kTabularFigures,
-                        color: isIn ? AppColors.positive : AppColors.danger,
+                        color: isIn ? context.colors.green : context.colors.red,
                       ),
                     ),
                   ],
@@ -258,7 +258,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       leading: Icon(
         incoming ? Icons.call_received_rounded : Icons.call_made_rounded,
         size: 20,
-        color: incoming ? AppColors.positive : AppColors.danger,
+        color: incoming ? context.colors.green : context.colors.red,
       ),
       title: Text(incoming ? 'From $other' : 'To $other'),
       subtitle: Text(
@@ -268,7 +268,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         ].join(' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 12, color: Colors.white54),
+        style: TextStyle(fontSize: 12, color: context.colors.text2),
       ),
       trailing: Text(
         '${incoming ? '+' : '−'}'
@@ -276,7 +276,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
         style: TextStyle(
           fontWeight: FontWeight.w600,
           fontFeatures: kTabularFigures,
-          color: incoming ? AppColors.positive : AppColors.danger,
+          color: incoming ? context.colors.green : context.colors.red,
         ),
       ),
     );

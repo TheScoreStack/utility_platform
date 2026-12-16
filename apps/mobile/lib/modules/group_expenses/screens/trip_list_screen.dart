@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../core/api_client.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
+import '../../../core/grouped_list.dart';
 import '../../../models/models.dart';
 import '../../../core/push_service.dart';
 import '../widgets/join_trip_sheet.dart';
@@ -42,6 +43,7 @@ class _TripListScreenState extends State<TripListScreen> {
   List<TripListItem>? _trips;
   String? _error;
   bool _loading = true;
+  bool _showArchived = false;
 
   @override
   void initState() {
@@ -118,11 +120,12 @@ class _TripListScreenState extends State<TripListScreen> {
     });
     try {
       final data = await widget.api.get('/trips') as Map<String, dynamic>;
-      final trips = (data['trips'] as List? ?? const [])
-          .whereType<Map<String, dynamic>>()
-          .map(TripListItem.fromJson)
-          .toList()
-        ..sort((a, b) => compareTripsNewestFirst(a.trip, b.trip));
+      final trips =
+          (data['trips'] as List? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(TripListItem.fromJson)
+              .toList()
+            ..sort((a, b) => compareTripsNewestFirst(a.trip, b.trip));
       if (!mounted) return;
       setState(() {
         _trips = trips;
@@ -160,31 +163,36 @@ class _TripListScreenState extends State<TripListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Your trips'),
-        centerTitle: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.group_add_rounded),
-            tooltip: 'Join a trip',
-            onPressed: _joinTrip,
-          ),
-          IconButton(
-            icon: const Icon(Icons.account_circle_rounded),
-            tooltip: 'Account',
-            onPressed: _openAccount,
-          ),
-        ],
+    final actions = [
+      IconButton(
+        icon: const Icon(Icons.group_add_outlined),
+        tooltip: 'Join a trip',
+        onPressed: _joinTrip,
       ),
-      floatingActionButton: _loading
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _createTrip,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('New trip'),
-            ),
-      body: _buildBody(),
+      IconButton(
+        icon: const Icon(Icons.account_circle_outlined),
+        tooltip: 'Account',
+        onPressed: _openAccount,
+      ),
+      IconButton(
+        icon: const Icon(Icons.add_rounded, size: 28),
+        tooltip: 'New trip',
+        onPressed: _loading ? null : _createTrip,
+      ),
+    ];
+    if (_loading || (_error != null && _trips == null)) {
+      return Scaffold(
+        appBar: AppBar(actions: actions),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _ErrorState(message: _error!, onRetry: _load),
+      );
+    }
+    return LargeTitleScaffold(
+      title: 'Trips',
+      actions: actions,
+      onRefresh: _load,
+      children: _buildRows(),
     );
   }
 
@@ -237,169 +245,147 @@ class _TripListScreenState extends State<TripListScreen> {
     if (mounted) _load();
   }
 
-  Widget _buildBody() {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_error != null && _trips == null) {
-      return _ErrorState(message: _error!, onRetry: _load);
-    }
-    final trips = _trips ?? const <TripListItem>[];
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: trips.isEmpty
-          ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
-                SizedBox(height: 160),
-                Icon(Icons.luggage_rounded, size: 48, color: Colors.white24),
-                SizedBox(height: 16),
-                Text(
-                  'No trips yet.\nTap "New trip" below to get started, or '
-                  'join one with an invite link from the toolbar.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70),
-                ),
-              ],
-            )
-          : ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              itemCount: trips.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (context, index) => _TripCard(
-                item: trips[index],
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => TripDetailScreen(
-                        api: widget.api,
-                        tripId: trips[index].trip.tripId,
-                        tripName: trips[index].trip.name,
-                      ),
-                    ),
-                  );
-                  _load();
-                },
-              ),
-            ),
+  Future<void> _openTrip(TripListItem item) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TripDetailScreen(
+          api: widget.api,
+          tripId: item.trip.tripId,
+          tripName: item.trip.name,
+        ),
+      ),
     );
+    _load();
+  }
+
+  List<Widget> _buildRows() {
+    final trips = _trips ?? const <TripListItem>[];
+    if (trips.isEmpty) {
+      return [
+        const SizedBox(height: 120),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Text(
+            'No trips yet. Start one, or join a friend’s with their '
+            'invite link.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 17, color: context.colors.text2),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Center(
+          child: FilledButton(
+            onPressed: _createTrip,
+            child: const Text('New trip'),
+          ),
+        ),
+      ];
+    }
+    final active = trips.where((t) => t.trip.archivedAt == null).toList();
+    final archived = trips.where((t) => t.trip.archivedAt != null).toList();
+    return [
+      if (active.isNotEmpty)
+        GroupedSection(
+          children: [
+            for (final item in active)
+              _TripRow(item: item, onTap: () => _openTrip(item)),
+          ],
+        ),
+      if (archived.isNotEmpty)
+        GroupedSection(
+          children: [
+            GroupedRow(
+              title: 'Archived',
+              value: '${archived.length}',
+              trailing: Icon(
+                _showArchived
+                    ? Icons.keyboard_arrow_up_rounded
+                    : Icons.keyboard_arrow_down_rounded,
+                color: context.colors.text3,
+              ),
+              onTap: () => setState(() => _showArchived = !_showArchived),
+            ),
+            if (_showArchived)
+              for (final item in archived)
+                _TripRow(item: item, onTap: () => _openTrip(item)),
+          ],
+        ),
+    ];
   }
 }
 
-class _TripCard extends StatelessWidget {
+/// One trip: name, dates, and where you stand.
+class _TripRow extends StatelessWidget {
   final TripListItem item;
   final VoidCallback onTap;
 
-  const _TripCard({required this.item, required this.onTap});
+  const _TripRow({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final trip = item.trip;
-    final dateRange = formatDateRange(trip.startDate, trip.endDate);
-
-    return Card(
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Colors.white10),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      trip.name,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: Colors.white38,
-                  ),
-                ],
-              ),
-              if (dateRange != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  dateRange,
-                  style: const TextStyle(fontSize: 13, color: Colors.white70),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  _BalanceChip(item: item),
-                  if (item.hasPendingActions) ...[
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.pending_actions_rounded,
-                      size: 16,
-                      color: Colors.white54,
-                    ),
-                    const SizedBox(width: 4),
-                    const Text(
-                      'Pending settlement',
-                      style: TextStyle(fontSize: 12, color: Colors.white54),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    final currency = trip.currency;
+    final String? caption;
+    final String value;
+    final Color valueColor;
+    if (item.owedToYou > 0) {
+      caption = 'you’re owed';
+      value = formatCurrency(item.owedToYou, currency);
+      valueColor = colors.green;
+    } else if (item.outstandingBalance > 0) {
+      caption = 'you owe';
+      value = formatCurrency(item.outstandingBalance, currency);
+      valueColor = colors.orange;
+    } else {
+      caption = null;
+      value = 'Settled';
+      valueColor = colors.text2;
+    }
+    final subtitle = [
+      formatDateRange(trip.startDate, trip.endDate) ?? 'No dates',
+      if (item.hasPendingActions) 'Pending payment',
+    ].join(' · ');
+    return GroupedRow(
+      title: trip.name,
+      subtitle: subtitle,
+      subtitleMaxLines: 1,
+      trailing: _Standing(caption: caption, value: value, color: valueColor),
+      chevron: true,
+      onTap: onTap,
     );
   }
 }
 
-class _BalanceChip extends StatelessWidget {
-  final TripListItem item;
+/// "you owe / $12.00" stacked at the end of a trip row.
+class _Standing extends StatelessWidget {
+  final String? caption;
+  final String value;
+  final Color color;
 
-  const _BalanceChip({required this.item});
+  const _Standing({this.caption, required this.value, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    final String label;
-    final Color color;
-    if (item.owedToYou > 0) {
-      label =
-          "You're owed ${formatCurrency(item.owedToYou, item.trip.currency)}";
-      color = AppColors.positive;
-    } else if (item.outstandingBalance > 0) {
-      label =
-          'You owe ${formatCurrency(item.outstandingBalance, item.trip.currency)}';
-      color = AppColors.danger;
-    } else {
-      label = 'Settled';
-      color = Colors.white70;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(999),
-        color: color.withValues(alpha: 0.15),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: color,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (caption != null)
+          Text(
+            caption!,
+            style: TextStyle(fontSize: 12, color: context.colors.text2),
+          ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: caption == null ? 15 : 17,
+            fontWeight: caption == null ? FontWeight.w400 : FontWeight.w600,
+            color: color,
+            fontFeatures: kTabularFigures,
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -418,16 +404,16 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_rounded,
               size: 40,
-              color: Colors.white38,
+              color: context.colors.text3,
             ),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70),
+              style: TextStyle(color: context.colors.text2),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(

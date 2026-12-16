@@ -81,9 +81,9 @@ class WhoStep extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Circles let you see the map you share with each group.',
-              style: TextStyle(color: Colors.white54),
+              style: TextStyle(color: context.colors.text2),
             ),
             const StepSection('Circles'),
             Wrap(
@@ -100,24 +100,24 @@ class WhoStep extends StatelessWidget {
                     side: BorderSide(
                       color: draft.circleIds.contains(c.circleId)
                           ? circleHue(c.color)
-                          : Colors.white12,
+                          : context.colors.surface2,
                     ),
                     onSelected: (v) => _toggleCircle(c.circleId, v),
                   ),
                 // An action, not a choice: no fill, accent label.
                 ActionChip(
-                  avatar: const Icon(
+                  avatar: Icon(
                     Icons.add_rounded,
                     size: 18,
-                    color: AppColors.accent,
+                    color: context.colors.accent,
                   ),
-                  label: const Text(
+                  label: Text(
                     'New circle',
-                    style: TextStyle(color: AppColors.accent),
+                    style: TextStyle(color: context.colors.accent),
                   ),
                   backgroundColor: Colors.transparent,
                   side: BorderSide(
-                    color: AppColors.accent.withValues(alpha: 0.5),
+                    color: context.colors.accent.withValues(alpha: 0.5),
                   ),
                   onPressed: () => _newCircle(context),
                 ),

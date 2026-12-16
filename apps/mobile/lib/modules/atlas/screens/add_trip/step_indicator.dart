@@ -91,11 +91,15 @@ class _StepPill extends StatelessWidget {
     final current = state == _PillState.current;
     final done = state == _PillState.done;
     final locked = state == _PillState.locked;
-    final labelColor = current || done ? Colors.white : Colors.white70;
+    final labelColor = current
+        ? Colors.white
+        : done
+        ? context.colors.text
+        : context.colors.text2;
     final outline = current
         ? BorderSide.none
         : BorderSide(
-            color: done ? AppColors.accent : Colors.white24,
+            color: done ? context.colors.accent : context.colors.text3,
             width: done ? 1.5 : 1,
           );
     final status = switch (state) {
@@ -106,7 +110,7 @@ class _StepPill extends StatelessWidget {
     };
 
     final pill = Material(
-      color: current ? AppColors.accent : Colors.transparent,
+      color: current ? context.colors.accent : Colors.transparent,
       shape: StadiumBorder(side: outline),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -165,9 +169,9 @@ class _StepBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color fill, Color border, Color fg) = switch (state) {
-      _PillState.current => (Colors.white, Colors.white, AppColors.accent),
-      _PillState.done => (AppColors.accent, AppColors.accent, Colors.white),
-      _ => (Colors.transparent, Colors.white24, Colors.white70),
+      _PillState.current => (Colors.white, Colors.white, context.colors.accent),
+      _PillState.done => (context.colors.accent, context.colors.accent, Colors.white),
+      _ => (Colors.transparent, context.colors.text3, context.colors.text2),
     };
     return Container(
       width: 20,
@@ -205,7 +209,7 @@ class _Connector extends StatelessWidget {
     height: 2,
     margin: const EdgeInsets.symmetric(horizontal: 2),
     decoration: BoxDecoration(
-      color: lit ? AppColors.accent : Colors.white24,
+      color: lit ? context.colors.accent : context.colors.text3,
       borderRadius: BorderRadius.circular(1),
     ),
   );

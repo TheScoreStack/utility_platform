@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:intl/intl.dart';
 
 /// Formats an amount in the trip's currency, e.g. `$12.34` / `€12.34`.
@@ -46,4 +47,16 @@ String firstName(String displayName) {
   final trimmed = displayName.trim();
   if (trimmed.isEmpty) return '?';
   return trimmed.split(RegExp(r'\s+')).first;
+}
+
+/// Section header for a day of expenses: `Today`, `Yesterday`,
+/// `Sunday, Dec 13`, or `Dec 13, 2025` outside the current year.
+String formatDayHeader(DateTime day, {DateTime? now}) {
+  final today = DateUtils.dateOnly(now ?? DateTime.now());
+  final date = DateUtils.dateOnly(day);
+  final diff = today.difference(date).inDays;
+  if (diff == 0) return 'Today';
+  if (diff == 1) return 'Yesterday';
+  if (date.year != today.year) return DateFormat.yMMMd().format(date);
+  return DateFormat('EEEE, MMM d').format(date);
 }

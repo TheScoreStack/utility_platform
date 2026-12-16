@@ -269,8 +269,8 @@ class _AddTripFlowState extends State<AddTripFlow> {
 
   Widget _stepBar(bool last) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Colors.white10)),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.colors.separator)),
       ),
       child: SafeArea(
         top: false,

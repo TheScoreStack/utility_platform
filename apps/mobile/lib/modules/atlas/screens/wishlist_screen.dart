@@ -60,10 +60,10 @@ class WishlistScreen extends StatelessWidget {
                 Text(place.name, style: Theme.of(ctx).textTheme.headlineSmall),
                 Text(
                   countryName(place.countryCode),
-                  style: const TextStyle(color: Colors.white54),
+                  style: TextStyle(color: context.colors.text2),
                 ),
                 const SizedBox(height: 16),
-                Text('WITH', style: kEyebrow),
+                Text('With', style: sectionHeaderStyle(context)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -200,7 +200,7 @@ class WishlistScreen extends StatelessWidget {
             background: Container(
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.only(right: 24),
-              color: AppColors.danger.withValues(alpha: 0.25),
+              color: context.colors.red.withValues(alpha: 0.25),
               child: const Icon(Icons.delete_outline_rounded),
             ),
             onDismissed: (_) => _run(context, () => store.deleteWish(w.wishId)),
@@ -211,16 +211,16 @@ class WishlistScreen extends StatelessWidget {
                   w.fulfilled
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_unchecked_rounded,
-                  color: w.fulfilled ? AppColors.positive : Colors.white38,
+                  color: w.fulfilled ? context.colors.green : context.colors.text3,
                 ),
                 onPressed: () => _checkOff(context, w),
               ),
               title: Text(
                 w.place.name,
                 style: w.fulfilled
-                    ? const TextStyle(
+                    ? TextStyle(
                         decoration: TextDecoration.lineThrough,
-                        color: Colors.white54,
+                        color: context.colors.text2,
                       )
                     : null,
               ),
@@ -255,14 +255,14 @@ class WishlistScreen extends StatelessWidget {
             label: const Text('Add a place'),
           ),
           body: store.wishes.isEmpty
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
                     child: Text(
                       'Places you want to go show up as dashed pins on your '
                       'map when "Want to go" is on.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white54),
+                      style: TextStyle(color: context.colors.text2),
                     ),
                   ),
                 )
@@ -274,8 +274,8 @@ class WishlistScreen extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
                           child: Text(
-                            (atlasContinents[key] ?? 'Elsewhere').toUpperCase(),
-                            style: kEyebrow,
+                            atlasContinents[key] ?? 'Elsewhere',
+                            style: sectionHeaderStyle(context),
                           ),
                         ),
                         for (final w in groups[key]!) tile(w),
@@ -284,8 +284,8 @@ class WishlistScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 24, 20, 4),
                         child: Text(
-                          'BEEN THERE',
-                          style: eyebrowStyle(AppColors.positive),
+                          'Been there',
+                          style: sectionHeaderStyle(context, context.colors.green),
                         ),
                       ),
                       for (final w in done) tile(w),
