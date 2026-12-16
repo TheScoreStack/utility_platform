@@ -77,7 +77,7 @@ export const ExpenseComposer = ({
       open={open}
       wide
       closeLabel="Cancel"
-      title={editingExpense ? "Edit expense" : "New expense"}
+      title={editingExpense ? "Edit expense" : "Add expense"}
       onClose={close}
     >
       <AddExpenseForm

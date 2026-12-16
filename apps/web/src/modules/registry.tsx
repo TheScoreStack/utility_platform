@@ -10,6 +10,8 @@ import {
 export interface ModuleDefinition {
   id: string;
   name: string;
+  /** What the top bar and home tiles call it. */
+  shortName: string;
   /** One line, shown under the name on the home list. */
   description: string;
   path: string;
@@ -23,6 +25,7 @@ export const modules: ModuleDefinition[] = [
   {
     id: "group-expenses",
     name: "Group Expenses",
+    shortName: "Trips",
     description: "Split costs on trips and see who owes what",
     path: "/group-expenses",
     icon: <ReceiptGlyph />,
@@ -31,6 +34,7 @@ export const modules: ModuleDefinition[] = [
   {
     id: "atlas",
     name: "Atlas",
+    shortName: "Atlas",
     description: "Every place you've been, on one map",
     path: "/atlas",
     icon: <GlobeGlyph />,
@@ -39,6 +43,7 @@ export const modules: ModuleDefinition[] = [
   {
     id: "meet",
     name: "Stack Meet",
+    shortName: "Meet",
     description: "Find a time that works for everyone",
     path: "/meet",
     icon: <CalendarGlyph />,
@@ -47,6 +52,7 @@ export const modules: ModuleDefinition[] = [
   {
     id: "harmony-ledger",
     name: "Harmony Collective",
+    shortName: "Harmony",
     description: "Donations, expenses and reimbursements",
     path: "/harmony-ledger/overview",
     icon: <LedgerGlyph />,
@@ -56,6 +62,7 @@ export const modules: ModuleDefinition[] = [
   {
     id: "stack-time",
     name: "Stack Time",
+    shortName: "Stack Time",
     description: "Hours worked on Stack Technologies projects",
     path: "/stack-time",
     icon: <ClockGlyph />,

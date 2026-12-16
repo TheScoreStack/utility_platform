@@ -1,3 +1,4 @@
+import { PersonAvatar } from "../lib/people";
 import { CSSProperties, ChangeEvent, FormEvent, WheelEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../lib/api";
@@ -1431,7 +1432,7 @@ const AddExpenseForm = ({
             borderRadius: "0.85rem"
           }}
         >
-          <div className="qa-amount-row">
+          <div className="qa-amount">
             <span className="qa-amount-currency" aria-hidden="true">
               {CURRENCY_OPTIONS.find((c) => c.code === expenseCurrency)?.symbol ?? "$"}
             </span>
@@ -1446,90 +1447,103 @@ const AddExpenseForm = ({
               placeholder="0.00"
               aria-label="Amount"
               autoFocus
-            />
-            <select
-              className="qa-currency-picker"
-              value={expenseCurrency}
-              onChange={(event) => setExpenseCurrency(event.target.value)}
-              aria-label="Currency"
-              title="Change currency"
-            >
-              {CURRENCY_OPTIONS.map((opt) => (
-                <option key={opt.code} value={opt.code}>
-                  {opt.code}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="input-group">
-            <label htmlFor="qa-desc">For</label>
-            <input
-              id="qa-desc"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder="Dinner at Bluebird"
+              style={{ width: `${Math.max(4, (subtotalInput || "0.00").length) * 0.62 + 0.2}em` }}
             />
           </div>
+          <select
+            className="qa-currency-picker"
+            value={expenseCurrency}
+            onChange={(event) => setExpenseCurrency(event.target.value)}
+            aria-label="Currency"
+            title="Change currency"
+          >
+            {CURRENCY_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code}>
+                {opt.code}
+              </option>
+            ))}
+          </select>
 
-          <div className="input-group">
-            <label htmlFor="qa-payer">Paid by</label>
-            <select
-              id="qa-payer"
-              value={paidBy}
-              onChange={(event) => handlePaidByChange(event.target.value)}
-            >
-              {members.map((member) => (
-                <option key={member.memberId} value={member.memberId}>
-                  {member.displayName ?? member.email ?? member.memberId}
-                  {currentUserId === member.memberId ? " (you)" : ""}
-                </option>
-              ))}
-            </select>
-          </div>
+          <input
+            id="qa-desc"
+            className="qa-desc"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="What was it for?"
+            aria-label="What was it for?"
+            maxLength={200}
+          />
 
-          <div className="input-group">
-            <label>
-              Split with{" "}
-              <span
-                className="muted"
-                style={{ fontSize: "0.78rem", fontWeight: 400 }}
-              >
-                · everyone selected by default
-              </span>
-            </label>
-            <div className="qa-people-grid">
+          <fieldset className="qa-field">
+            <legend className="qa-field__label">Paid by</legend>
+            <div className="qa-payers">
               {members.map((member) => {
-                const palette = seedAvatar(member.memberId);
-                const name =
-                  member.displayName ?? member.email ?? member.memberId;
-                const isActive = sharedWith.includes(member.memberId);
+                const name = member.displayName ?? member.email ?? member.memberId;
                 const isSelf = member.memberId === currentUserId;
+                const selected = paidBy === member.memberId;
                 return (
                   <button
                     key={member.memberId}
                     type="button"
-                    className={`qa-person-chip ${
-                      isActive ? "qa-person-chip--active" : ""
-                    }`}
-                    onClick={() => toggleSharedMember(member.memberId)}
-                    aria-pressed={isActive}
+                    className={`qa-payer${selected ? " is-selected" : ""}`}
+                    aria-pressed={selected}
+                    onClick={() => handlePaidByChange(member.memberId)}
                   >
-                    <span
-                      className="qa-person-chip__avatar"
-                      style={{ background: palette.bg, color: palette.fg }}
-                      aria-hidden="true"
-                    >
-                      {getInitials(name)}
-                    </span>
-                    <span className="qa-person-chip__name">
-                      {isSelf ? "You" : name.split(/\s+/)[0]}
-                    </span>
+                    <PersonAvatar memberId={member.memberId} name={name} size={48} />
+                    <span className="qa-payer__name">{isSelf ? "You" : name.split(/\s+/)[0]}</span>
                   </button>
                 );
               })}
             </div>
-          </div>
+          </fieldset>
+
+          <fieldset className="qa-field">
+            <legend className="qa-field__label">Split equally</legend>
+            <ul className="qa-split">
+              {members.map((member) => {
+                const name = member.displayName ?? member.email ?? member.memberId;
+                const isSelf = member.memberId === currentUserId;
+                const isActive = sharedWith.includes(member.memberId);
+                const amount = parseCurrencyInput(subtotalInput);
+                const share =
+                  isActive && sharedWith.length > 0 && amount > 0
+                    ? amount / sharedWith.length
+                    : null;
+                return (
+                  <li key={member.memberId}>
+                    <button
+                      type="button"
+                      className={`qa-split__row${isActive ? " is-on" : ""}`}
+                      onClick={() => toggleSharedMember(member.memberId)}
+                      aria-pressed={isActive}
+                    >
+                      <span className="qa-check" aria-hidden="true">
+                        {isActive && (
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          </svg>
+                        )}
+                      </span>
+                      <span className="qa-split__body">
+                        <span>{isSelf ? "You" : name}</span>
+                        <span className="money">
+                          {share !== null
+                            ? new Intl.NumberFormat(undefined, {
+                                style: "currency",
+                                currency: expenseCurrency,
+                                minimumFractionDigits: 2
+                              }).format(share)
+                            : isActive
+                              ? ""
+                              : "not in this one"}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
 
           {error && (
             <p className="qa-error" style={{ color: "var(--red)", margin: 0 }}>
@@ -1539,27 +1553,20 @@ const AddExpenseForm = ({
 
           <button
             type="submit"
-            className="primary qa-submit"
+            className="button-ink qa-submit"
             disabled={isSubmitting}
           >
-            {isSubmitting
-              ? "Saving…"
-              : sharedWith.length > 0 &&
-                  parseCurrencyInput(subtotalInput) > 0
-                ? `Add — ${(
-                    parseCurrencyInput(subtotalInput) / sharedWith.length
-                  ).toFixed(2)} each`
-                : "Add expense"}
+            {isSubmitting ? "Saving…" : "Add expense"}
           </button>
 
           <p className="qa-hint">
-            Even split, no tax/tip, no receipt. Need more?{" "}
+            Tax, tip, a receipt or an uneven split?{" "}
             <button
               type="button"
-              className="qa-hint__link"
+              className="button-plain"
               onClick={() => setMode("detailed")}
             >
-              Switch to detailed →
+              Use detailed
             </button>
           </p>
         </form>

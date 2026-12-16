@@ -168,7 +168,7 @@ const AppContent = ({ user, signOut }: AppContentProps) => {
                   isActive ? "topnav__link topnav__link--active" : "topnav__link"
                 }
               >
-                {module.name}
+                {module.shortName}
               </NavLink>
             ))}
           </nav>

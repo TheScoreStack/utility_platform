@@ -409,125 +409,83 @@ export const ExpensesTab = ({
       />
 
       {recurringExpenses.length > 0 && (
-        <section className="card card--accent">
-          <div className="section-title">
-            <h2>Recurring</h2>
-            <span className="muted">
-              Added automatically on schedule — stop one any time.
-            </span>
-          </div>
-          <div className="list">
+        <section className="plain-section">
+          <h2 className="section-title-lg">Repeating</h2>
+          <p className="plain-section__note">Added automatically on schedule. Stop one any time.</p>
+          <ul className="plain-list">
             {recurringExpenses.map((template) => {
               const canStop =
                 isTripOwner || template.createdBy === currentUserId;
               const stopping = stoppingRecurringId === template.recurringId;
               return (
-                <div key={template.recurringId} className="row row--between">
-                  <div>
-                    <strong>{template.description}</strong>{" "}
-                    <span className="muted">
-                      · {formatCurrency.format(template.total)} ·{" "}
-                      {template.cadence === "weekly"
-                        ? "every week"
-                        : "every month"}{" "}
-                      · next {formatDate(template.nextRunAt)}
+                <li key={template.recurringId} className="plain-row">
+                  <span className="plain-row__text">
+                    <span className="plain-row__title">{template.description}</span>
+                    <span className="plain-row__sub">
+                      {template.cadence === "weekly" ? "Every week" : "Every month"}, next{" "}
+                      {formatDate(template.nextRunAt)}
+                      {!canStop &&
+                        `, set up by ${membersById[template.createdBy] ?? "someone"}`}
                     </span>
-                  </div>
-                  {canStop ? (
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={stopping}
-                      title="No new expenses will be created; existing ones stay."
-                      onClick={() => {
-                        onStopRecurring(
-                          template.recurringId,
-                          template.description
-                        ).catch(() => {});
-                      }}
-                    >
-                      {stopping ? "Stopping…" : "Stop repeating"}
-                    </button>
-                  ) : (
-                    <span className="text-dim">
-                      Set up by {membersById[template.createdBy] ?? "someone"}
-                    </span>
-                  )}
-                </div>
+                  </span>
+                  <span className="plain-row__end">
+                    <span className="money">{formatCurrency.format(template.total)}</span>
+                    {canStop && (
+                      <button
+                        type="button"
+                        className="button-plain"
+                        disabled={stopping}
+                        title="No new expenses will be created; existing ones stay."
+                        onClick={() => {
+                          onStopRecurring(
+                            template.recurringId,
+                            template.description
+                          ).catch(() => {});
+                        }}
+                      >
+                        {stopping ? "Stopping…" : "Stop"}
+                      </button>
+                    )}
+                  </span>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
       )}
 
       {draftExpenses.length > 0 && (
-        <section className="card card--draft">
-          <div className="section-title">
-            <h2>Your drafts</h2>
-            <span className="muted">
-              Only you can see these until you publish.
-            </span>
-          </div>
-          <div className="list">
+        <section className="plain-section">
+          <h2 className="section-title-lg">Drafts</h2>
+          <p className="plain-section__note">Only you can see drafts until you publish them.</p>
+          <ul className="plain-list">
             {draftExpenses.map((draft) => (
-              <div key={draft.expenseId} className="row row--between panel">
-                <div style={{ minWidth: "12rem" }}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "0.5rem"
-                    }}
-                  >
-                    <span
-                      className="pill"
-                      style={{
-                        background: "rgba(250,204,21,0.16)",
-                        color: "var(--orange)",
-                        fontSize: "0.72rem"
-                      }}
-                    >
-                      Draft
-                    </span>
-                    <strong>{draft.description}</strong>
-                  </div>
-                  <p className="muted" style={{ margin: "0.3rem 0 0" }}>
+              <li key={draft.expenseId} className="plain-row">
+                <span className="plain-row__text">
+                  <span className="plain-row__title">{draft.description}</span>
+                  <span className="plain-row__sub">
                     {formatCurrency.format(draft.total)}
                     {draft.lineItems && draft.lineItems.length > 0
-                      ? ` · ${draft.lineItems.length} ${
+                      ? `, ${draft.lineItems.length} ${
                           draft.lineItems.length === 1 ? "item" : "items"
                         }`
                       : ""}
-                    {draft.receiptId ? " · receipt attached" : ""}
-                    {" · saved "}
+                    {draft.receiptId ? ", receipt attached" : ""}
+                    {", saved "}
                     {formatDate(draft.updatedAt)}
-                  </p>
-                </div>
-                <div style={{ display: "flex", gap: "0.5rem" }}>
+                  </span>
+                </span>
+                <span className="plain-row__end">
                   <button
                     type="button"
-                    className="primary"
-                    style={{ paddingInline: "0.85rem" }}
-                    disabled={publishingExpenseId === draft.expenseId}
-                    onClick={() => {
-                      void onPublishDraft(draft.expenseId);
-                    }}
-                  >
-                    {publishingExpenseId === draft.expenseId
-                      ? "Publishing…"
-                      : "Publish"}
-                  </button>
-                  <button
-                    type="button"
-                    className="secondary"
+                    className="button-plain"
                     onClick={() => onEditExpense(draft)}
                   >
                     Edit
                   </button>
                   <button
                     type="button"
-                    className="secondary"
-                    style={{ opacity: 0.7 }}
+                    className="button-destructive"
                     disabled={deletePending && deletingExpenseId === draft.expenseId}
                     title="Deletes the draft permanently"
                     onClick={() => {
@@ -540,10 +498,22 @@ export const ExpensesTab = ({
                   >
                     Delete
                   </button>
-                </div>
-              </div>
+                  <button
+                    type="button"
+                    className="button-ink button-ink--small"
+                    disabled={publishingExpenseId === draft.expenseId}
+                    onClick={() => {
+                      void onPublishDraft(draft.expenseId);
+                    }}
+                  >
+                    {publishingExpenseId === draft.expenseId
+                      ? "Publishing…"
+                      : "Publish"}
+                  </button>
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
@@ -572,6 +542,7 @@ export const ExpensesTab = ({
               filteredCount={filteredExpenses.length}
               totalCount={expenses.length}
               filteredTotal={filteredTotal}
+              grandTotal={expenses.reduce((sum, e) => sum + e.total, 0)}
               formatCurrency={formatCurrency}
               onResetFilters={resetFilters}
             />

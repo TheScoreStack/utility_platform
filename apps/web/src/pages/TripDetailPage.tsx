@@ -15,7 +15,8 @@ import { SettlementsTab } from "../components/trip/SettlementsTab";
 import { ActivityTab } from "../components/trip/ActivityTab";
 import { PeopleTab, type PaymentMethodsInput } from "../components/trip/PeopleTab";
 import { SidePanel } from "../components/trip/SidePanel";
-import { TripSummaryStrip } from "../components/trip/TripSummaryStrip";
+import { TripBalancePanel } from "../components/trip/TripBalancePanel";
+import { PeopleProvider, firstName, joinNames } from "../lib/people";
 import type {
   TripSummary,
   Expense,
@@ -25,7 +26,7 @@ import type {
 } from "../types";
 import { useConfirm } from "../components/ConfirmDialog";
 import { OverflowMenu } from "../components/OverflowMenu";
-import { ChevronRight } from "../components/icons/ToolIcons";
+import { ChevronRight, PlusGlyph } from "../components/icons/ToolIcons";
 
 // Two destinations, matching the mobile app. What used to be the Overview,
 // Activity and People tabs is occasional work and now opens in a side panel,
@@ -749,7 +750,24 @@ const TripDetailPage = () => {
   const effectiveCurrentUserId = loggedInUserId ?? data.currentUserId;
   const canManageMembers = trip.ownerId === effectiveCurrentUserId;
 
+  const otherNames = members
+    .filter((member) => member.memberId !== effectiveCurrentUserId)
+    .map((member) => firstName(member.displayName ?? member.email));
+  const range = trip.startDate || trip.endDate ? formatTripRange(trip.startDate, trip.endDate) : "";
+  const tripSubtitle =
+    otherNames.length === 0
+      ? [range, "Just you so far"].filter(Boolean).join(", ")
+      : `${range ? `${range} with` : "With"} ${joinNames(otherNames)}`;
+  const openComposer = () => {
+    if (activeTab !== "expenses") handleTabChange("expenses");
+    setComposerOpen(true);
+  };
+
   return (
+    <PeopleProvider
+      memberIds={members.map((member) => member.memberId)}
+      currentUserId={effectiveCurrentUserId}
+    >
     <div className="trip-detail">
       {trip.archivedAt && (
         <div className="archive-banner ov-rise ov-rise-1">
@@ -782,26 +800,12 @@ const TripDetailPage = () => {
         </Link>
         <div className="triphead__text">
           <h1 className="triphead__name">{trip.name}</h1>
-          <p className="triphead__meta">
-            {[
-              formatTripRange(trip.startDate, trip.endDate),
-              `${members.length} ${members.length === 1 ? "person" : "people"}`
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          <p className="triphead__meta">{tripSubtitle}</p>
         </div>
         <div className="triphead__actions">
           {!trip.archivedAt && (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                if (activeTab !== "expenses") handleTabChange("expenses");
-                setComposerOpen(true);
-              }}
-            >
-              Add expense
+            <button type="button" className="button-ink triphead__add" onClick={openComposer}>
+              <PlusGlyph /> Add expense
             </button>
           )}
           <OverflowMenu
@@ -910,34 +914,8 @@ const TripDetailPage = () => {
             {detailsMessage.text}
           </p>
         )}
-      <TripSummaryStrip
-        balances={balances}
-        membersById={membersById}
-        suggestions={settlementSuggestions}
-        expenses={expenses}
-        currency={trip.currency}
-        currentUserId={effectiveCurrentUserId}
-        onUseSuggestion={handleUseSuggestion}
-      />
-
-      <div className="segmented trip-segmented" role="tablist" aria-label="Trip sections">
-        {([
-          { id: "expenses", label: "Expenses" },
-          { id: "settle", label: "Settle up" }
-        ] as const).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            className="segmented__item"
-            onClick={() => handleTabChange(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
+      <div className={`trip-body${activeTab === "settle" ? " trip-body--settle" : ""}`}>
+        <div className="trip-body__main">
       {activeTab === "expenses" && (
         <>
           <ExpensesTab
@@ -994,6 +972,10 @@ const TripDetailPage = () => {
       )}
 
       {activeTab === "settle" && (
+        <>
+        <button type="button" className="button-plain trip-back" onClick={() => handleTabChange("expenses")}>
+          <ChevronRight style={{ transform: "rotate(180deg)" }} /> Expenses
+        </button>
         <SettlementsTab
           currency={trip.currency}
           members={members}
@@ -1028,7 +1010,20 @@ const TripDetailPage = () => {
           restoringSettlementId={restoreSettlementMutation.variables}
           purgingSettlementId={purgeSettlementMutation.variables}
         />
+        </>
       )}
+        </div>
+        <aside className="trip-body__aside">
+          <TripBalancePanel
+            balances={balances}
+            membersById={membersById}
+            suggestions={settlementSuggestions}
+            currency={trip.currency}
+            currentUserId={effectiveCurrentUserId}
+            onSettleUp={activeTab === "settle" ? undefined : () => handleTabChange("settle")}
+          />
+        </aside>
+      </div>
 
       {/* Occasional work: reachable from the toolbar, never competing with
           the two tabs above. */}
@@ -1126,7 +1121,16 @@ const TripDetailPage = () => {
           onDismiss={() => setUndoToast(null)}
         />
       )}
+
+      {!trip.archivedAt && activeTab === "expenses" && (
+        <div className="trip-actionbar">
+          <button type="button" className="button-ink" onClick={openComposer}>
+            <PlusGlyph /> Add expense
+          </button>
+        </div>
+      )}
     </div>
+    </PeopleProvider>
   );
 };
 

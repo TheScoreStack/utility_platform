@@ -6,6 +6,7 @@ import { useConfirm } from "../ConfirmDialog";
 import { formatDate } from "../../lib/tripFormat";
 import { splitLinkApi, splitLinkUrl } from "../../lib/splitLinkApi";
 import type { Expense } from "../../types";
+import { PersonAvatar } from "../../lib/people";
 
 export type ReceiptPreviewData = { url: string; title: string; type: string | null };
 
@@ -178,7 +179,7 @@ export const ExpenseCard = ({
           {itemCount} {itemCount === 1 ? "item" : "items"}
           {unclaimedCount > 0 && (
             <>
-              {" · "}
+              {", "}
               <span className="warn">{unclaimedCount} unclaimed</span>
             </>
           )}
@@ -214,21 +215,24 @@ export const ExpenseCard = ({
         aria-expanded={expanded}
         onClick={() => setExpanded((open) => !open)}
       >
-        <span className="erow__desc">
-          <span className="erow__title">{expense.description}</span>
-          <span className="erow__sub">
-            {paidByYou ? "You paid" : `${payerName.split(/\s+/)[0]} paid`}
-            {" · "}
-            {splitSummary}
-          </span>
-        </span>
-        <span className="erow__amount">
-          {formatCurrency.format(expense.total)}
-          {typeof myShare === "number" && (
-            <span className="erow__share">
-              you {formatCurrency.format(myShare)}
+        <PersonAvatar memberId={expense.paidByMemberId} name={payerName} />
+        <span className="erow__body">
+          <span className="erow__desc">
+            <span className="erow__title">{expense.description}</span>
+            <span className="erow__sub">
+              {paidByYou ? "You paid" : `${payerName.split(/\s+/)[0]} paid`}
+              {", "}
+              {splitSummary}
             </span>
-          )}
+          </span>
+          <span className="erow__amount">
+            {formatCurrency.format(expense.total)}
+            {typeof myShare === "number" && (
+              <span className="erow__share">
+                you {formatCurrency.format(myShare)}
+              </span>
+            )}
+          </span>
         </span>
       </button>
 

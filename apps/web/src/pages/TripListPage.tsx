@@ -1,12 +1,14 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { SidePanel } from "../components/trip/SidePanel";
-import { ChevronRight } from "../components/icons/ToolIcons";
+import { PlusGlyph } from "../components/icons/ToolIcons";
+import { TripRow } from "../components/trip/TripRow";
+import type { TripWithStatus } from "../lib/tripStatus";
 import { api, ApiError, searchUsers as searchUsersRequest } from "../lib/api";
 import type { Trip, TripListResponse, UserProfile } from "../types";
 import { getInitials, seedAvatar } from "../lib/avatarPalette";
-import { compareTripsNewestFirst, formatTripRange } from "../lib/tripFormat";
+import { compareTripsNewestFirst } from "../lib/tripFormat";
 
 interface FormState {
   name: string;
@@ -18,26 +20,6 @@ const defaultFormState: FormState = {
   name: "",
   startDate: "",
   endDate: ""
-};
-
-type TripWithStatus = Trip & {
-  outstandingBalance?: number;
-  owedToYou?: number;
-  hasPendingActions?: boolean;
-};
-
-const formatCurrencyValue = (value: number, currency: string) =>
-  new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2
-  }).format(value);
-
-
-const tripTone = (trip: TripWithStatus): "owe" | "owed" | "neutral" => {
-  if ((trip.outstandingBalance ?? 0) > 0) return "owe";
-  if ((trip.owedToYou ?? 0) > 0) return "owed";
-  return "neutral";
 };
 
 const TripListPage = () => {
@@ -168,42 +150,16 @@ const TripListPage = () => {
     );
   };
 
-  const tripRow = (trip: TripWithStatus, archived = false) => {
-    const tone = archived ? "neutral" : tripTone(trip);
-    const status =
-      tone === "owe" && typeof trip.outstandingBalance === "number"
-        ? { text: `You owe ${formatCurrencyValue(trip.outstandingBalance, trip.currency)}`, cls: "trip-row__status--owe" }
-        : tone === "owed" && typeof trip.owedToYou === "number"
-          ? { text: `Owed ${formatCurrencyValue(trip.owedToYou, trip.currency)}`, cls: "trip-row__status--owed" }
-          : null;
-    return (
-      <li key={trip.tripId}>
-        <Link
-          to={`/group-expenses/trips/${trip.tripId}`}
-          className="group-row group-row--link"
-        >
-          <span className="group-row__text">
-            <span className="group-row__title">{trip.name}</span>
-            <span className="group-row__sub">
-              {formatTripRange(trip.startDate, trip.endDate)}
-              {trip.hasPendingActions ? " · needs confirming" : ""}
-            </span>
-          </span>
-          {status && (
-            <span className={`trip-row__status ${status.cls}`}>{status.text}</span>
-          )}
-          <ChevronRight className="group-row__chevron" />
-        </Link>
-      </li>
-    );
-  };
+  const tripRow = (trip: TripWithStatus, archived = false) => (
+    <TripRow key={trip.tripId} trip={trip} archived={archived} />
+  );
 
   return (
     <div className="page">
       <div className="page-head">
         <h1 className="large-title">Trips</h1>
-        <button type="button" className="primary" onClick={() => setCreating(true)}>
-          New trip
+        <button type="button" className="button-ink" onClick={() => setCreating(true)}>
+          <PlusGlyph /> New trip
         </button>
       </div>
 
@@ -211,8 +167,11 @@ const TripListPage = () => {
         <ul className="group" aria-busy="true">
           {[0, 1, 2].map((i) => (
             <li key={i} className="group-row">
-              <span className="skel skel--text" style={{ width: `${40 + i * 12}%` }}>
-                &nbsp;
+              <span className="cal-tile" />
+              <span className="group-row__body">
+                <span className="skel skel--text" style={{ width: `${40 + i * 12}%` }}>
+                  &nbsp;
+                </span>
               </span>
             </li>
           ))}

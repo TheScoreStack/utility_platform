@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SearchGlyph } from "../icons/ToolIcons";
 import type { TripSummary } from "../../types";
 
 interface ExpenseFiltersProps {
@@ -18,6 +19,7 @@ interface ExpenseFiltersProps {
   filteredCount: number;
   totalCount: number;
   filteredTotal: number;
+  grandTotal: number;
   formatCurrency: Intl.NumberFormat;
   onResetFilters: () => void;
 }
@@ -39,6 +41,7 @@ export const ExpenseFilters = ({
   filteredCount,
   totalCount,
   filteredTotal,
+  grandTotal,
   formatCurrency,
   onResetFilters
 }: ExpenseFiltersProps) => {
@@ -55,30 +58,35 @@ export const ExpenseFilters = ({
   return (
     <div className="expense-filters">
       <div className="expense-filters__bar">
-        <div className="expense-search">
-          <span className="expense-search__icon" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="7" cy="7" r="4.5" />
-              <line x1="10.5" y1="10.5" x2="14" y2="14" />
-            </svg>
-          </span>
-          <input
-            className="expense-search__input"
-            type="search"
-            value={searchTerm}
-            onChange={(event) => onSearchTermChange(event.target.value)}
-            placeholder="Search"
-            aria-label="Search expenses"
-          />
+        <div className="expense-filters__heading">
+          <h2 className="section-title-lg">Expenses</h2>
+          <p className="expense-filters__total">
+            {formatCurrency.format(grandTotal)} in total
+          </p>
         </div>
-        <button
-          type="button"
-          className="button-plain expense-filters__toggle"
-          aria-expanded={showFilters}
-          onClick={() => setShowFilters((v) => !v)}
-        >
-          {activeFilters > 0 ? `Filters (${activeFilters})` : "Filter"}
-        </button>
+        <div className="expense-filters__tools">
+          <label className="expense-search">
+            <span className="expense-search__icon" aria-hidden="true">
+              <SearchGlyph />
+            </span>
+            <input
+              className="expense-search__input"
+              type="search"
+              value={searchTerm}
+              onChange={(event) => onSearchTermChange(event.target.value)}
+              placeholder="Search expenses"
+              aria-label="Search expenses"
+            />
+          </label>
+          <button
+            type="button"
+            className="button-plain expense-filters__toggle"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters((v) => !v)}
+          >
+            {activeFilters > 0 ? `Filters (${activeFilters})` : "Filter"}
+          </button>
+        </div>
       </div>
 
       {showFilters && (
@@ -119,7 +127,7 @@ export const ExpenseFilters = ({
       {filtering && (
         <div className="expense-filters__result">
           <span>
-            {filteredCount} of {totalCount} · {formatCurrency.format(filteredTotal)}
+            {filteredCount} of {totalCount}, {formatCurrency.format(filteredTotal)}
           </span>
           <button type="button" className="button-plain" onClick={onResetFilters}>
             Clear
