@@ -9,9 +9,13 @@ import '../../../core/app_theme.dart';
 import '../../../core/expense_categories.dart';
 import '../../../core/formatters.dart';
 import '../../../core/grouped_list.dart';
+import '../../../core/person_colors.dart';
+import '../../../core/settlement_suggestions.dart';
 import '../../../models/models.dart';
 import '../widgets/animated_amount.dart';
+import '../widgets/balance_chart.dart';
 import '../widgets/expense_comments_sheet.dart';
+import '../widgets/member_avatar.dart';
 import '../widgets/quick_expense_sheet.dart';
 import '../widgets/settle_up_view.dart';
 import 'members_screen.dart';
@@ -19,18 +23,23 @@ import 'receipt_viewer_screen.dart';
 import 'recently_deleted_screen.dart';
 import 'scan_review_screen.dart';
 
-/// One trip: large title, your balance, an Expenses / Settle up segmented
-/// control, and a single "Add expense" button.
+/// One trip: large title, who you owe and how much, a balance chart, the
+/// way into settling up, the expenses by day, and a pinned "Add expense"
+/// bar with a receipt-scan button.
 class TripDetailScreen extends StatefulWidget {
   final ApiClient api;
   final String tripId;
   final String tripName;
+
+  /// Label on the back button ("Trips", or "Home" from the hub).
+  final String backLabel;
 
   const TripDetailScreen({
     super.key,
     required this.api,
     required this.tripId,
     required this.tripName,
+    this.backLabel = 'Trips',
   });
 
   @override
@@ -49,7 +58,9 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  /// Reloads the trip; returns the fresh summary (null on failure) so
+  /// pushed screens like settle up can refresh from it.
+  Future<TripSummary?> _load() async {
     setState(() {
       _loading = _summary == null;
       _error = null;
@@ -58,136 +69,161 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
       final data =
           await widget.api.get('/trips/${widget.tripId}')
               as Map<String, dynamic>;
-      if (!mounted) return;
+      final summary = TripSummary.fromJson(data);
+      PersonColors.register(summary);
+      if (!mounted) return summary;
       setState(() {
-        _summary = TripSummary.fromJson(data);
+        _summary = summary;
         _loading = false;
       });
+      return summary;
     } on ApiException catch (error) {
-      if (!mounted) return;
+      if (!mounted) return null;
       setState(() {
         _error = error.message;
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted) return null;
       setState(() {
         _error = 'Could not load this trip.';
         _loading = false;
       });
     }
+    return null;
   }
 
   // ---------------------------------------------------------------- add flow
 
-  Future<void> _startAddFlow() async {
+  /// "Add expense": the quick sheet straight away. Its "By item" split and
+  /// "Scan the receipt instead" hand back here to open the itemized editor
+  /// or the camera.
+  Future<void> _addExpense() async {
     final summary = _summary;
     if (summary == null) return;
+    final result = await showQuickExpenseSheet(
+      context: context,
+      api: widget.api,
+      summary: summary,
+      allowRedirects: true,
+    );
+    if (result == null || !mounted) return;
+    switch (result.redirect) {
+      case QuickExpenseRedirect.scan:
+        await _scanReceipt(ImageSource.camera);
+        return;
+      case QuickExpenseRedirect.itemized:
+        await _openItemized();
+        return;
+      case null:
+        break;
+    }
+    await _load();
+    if (!mounted) return;
+    _showSavedSnackBar(
+      total: result.total,
+      currency: result.currency,
+      peopleCount: result.peopleCount,
+      draft: result.draft,
+    );
+  }
 
+  /// No-photo manual mode of the review screen: skips analyze + upload.
+  Future<void> _openItemized() async {
+    final summary = _summary;
+    if (summary == null) return;
+    final result = await Navigator.of(context).push<ScanSaveResult>(
+      MaterialPageRoute(
+        builder: (_) => ScanReviewScreen(api: widget.api, summary: summary),
+      ),
+    );
+    if (result == null || !mounted) return;
+    await _load();
+    if (!mounted) return;
+    _showSavedSnackBar(
+      total: result.total,
+      currency: result.currency,
+      peopleCount: result.peopleCount,
+      draft: result.draft,
+    );
+  }
+
+  /// Camera button in the bottom bar: take a photo or pick one.
+  Future<void> _chooseReceiptSource() async {
+    HapticFeedback.selectionClick();
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) {
-        GroupedRow option(
-          String value,
-          IconData icon,
-          String title,
-          String subtitle,
-        ) => GroupedRow(
-          leading: IconTile(icon: icon, color: sheetContext.colors.accent),
-          title: title,
-          subtitle: subtitle,
-          subtitleMaxLines: 1,
-          onTap: () => Navigator.of(sheetContext).pop(value),
-        );
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Text(
-                  'Add expense',
-                  style: Theme.of(sheetContext).textTheme.titleMedium,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                kPageGutter,
+                0,
+                kPageGutter,
+                4,
+              ),
+              child: Text(
+                'Scan a receipt',
+                style: sectionHeadingStyle(sheetContext),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                kPageGutter,
+                0,
+                kPageGutter,
+                8,
+              ),
+              child: Text(
+                'We read the items so you can split by item.',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: sheetContext.colors.text2,
                 ),
               ),
-              GroupedSection(
-                separatorIndent: 58,
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                children: [
-                  option(
-                    'manual',
-                    Icons.edit_rounded,
-                    'Quick expense',
-                    'An amount, split evenly or your way',
-                  ),
-                  option(
-                    'camera',
-                    Icons.photo_camera_rounded,
-                    'Scan a receipt',
-                    'We read the items for you',
-                  ),
-                  option(
-                    'gallery',
-                    Icons.photo_library_rounded,
-                    'Choose a receipt photo',
-                    'From your library',
-                  ),
-                  option(
-                    'itemized',
-                    Icons.list_alt_rounded,
-                    'Itemized expense',
-                    'Type the items in and split by person',
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+            GroupedSection(
+              separatorIndent: kPageGutter + 36 + 12,
+              separatorAfterLast: false,
+              children: [
+                GroupedRow(
+                  leading: const IconTile(icon: Icons.photo_camera_outlined),
+                  title: 'Take a photo',
+                  onTap: () => Navigator.of(sheetContext).pop('camera'),
+                ),
+                GroupedRow(
+                  leading: const IconTile(icon: Icons.photo_library_outlined),
+                  title: 'Choose from library',
+                  onTap: () => Navigator.of(sheetContext).pop('gallery'),
+                ),
+                GroupedRow(
+                  leading: const IconTile(icon: Icons.list_alt_rounded),
+                  title: 'Type the items in',
+                  onTap: () => Navigator.of(sheetContext).pop('itemized'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
     if (choice == null || !mounted) return;
-
-    if (choice == 'manual') {
-      final result = await showQuickExpenseSheet(
-        context: context,
-        api: widget.api,
-        summary: summary,
-      );
-      if (result == null || !mounted) return;
-      await _load();
-      if (!mounted) return;
-      _showSavedSnackBar(
-        total: result.total,
-        currency: result.currency,
-        peopleCount: result.peopleCount,
-        draft: result.draft,
-      );
-      return;
-    }
-
     if (choice == 'itemized') {
-      // No-photo manual mode of the review screen: skips analyze + upload.
-      final result = await Navigator.of(context).push<ScanSaveResult>(
-        MaterialPageRoute(
-          builder: (_) => ScanReviewScreen(api: widget.api, summary: summary),
-        ),
-      );
-      if (result == null || !mounted) return;
-      await _load();
-      if (!mounted) return;
-      _showSavedSnackBar(
-        total: result.total,
-        currency: result.currency,
-        peopleCount: result.peopleCount,
-        draft: result.draft,
-      );
+      await _openItemized();
       return;
     }
+    await _scanReceipt(
+      choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+    );
+  }
 
-    final source = choice == 'camera'
-        ? ImageSource.camera
-        : ImageSource.gallery;
+  Future<void> _scanReceipt(ImageSource source) async {
+    final summary = _summary;
+    if (summary == null) return;
     final XFile? picked;
     try {
       picked = await _picker.pickImage(
@@ -232,6 +268,21 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
       peopleCount: result.peopleCount,
       draft: result.draft,
     );
+  }
+
+  Future<void> _openSettleUp() async {
+    final summary = _summary;
+    if (summary == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => SettleUpScreen(
+          api: widget.api,
+          initialSummary: summary,
+          reload: _load,
+        ),
+      ),
+    );
+    if (mounted) await _load();
   }
 
   void _showSavedSnackBar({
@@ -309,14 +360,11 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      color: context.colors.bg,
+                      color: context.colors.fill,
                     ),
                     child: Text(
                       joinUrl,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: context.colors.accent,
-                      ),
+                      style: TextStyle(fontSize: 13, color: context.colors.ink),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -426,14 +474,11 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    color: context.colors.bg,
+                    color: context.colors.fill,
                   ),
                   child: Text(
                     splitUrl,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.colors.accent,
-                    ),
+                    style: TextStyle(fontSize: 13, color: context.colors.ink),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1103,16 +1148,24 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
 
   // ----------------------------------------------------------------- build
 
-  /// 0 = Expenses, 1 = Settle up.
-  int _tab = 0;
-
   @override
   Widget build(BuildContext context) {
     final summary = _summary;
 
     if (_loading || summary == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(widget.tripName)),
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          toolbarHeight: 44,
+          leadingWidth: 170,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: PlainBackButton(label: widget.backLabel),
+            ),
+          ),
+        ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : _ErrorState(
@@ -1123,221 +1176,202 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
     }
 
     final isOwner = summary.trip.ownerId == summary.currentUserId;
-    return Scaffold(
-      floatingActionButton: _tab == 0
-          ? FloatingActionButton.extended(
-              onPressed: _startAddFlow,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Add expense'),
-            )
-          : null,
-      body: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          SliverAppBar.large(
-            title: Text(summary.trip.name),
-            centerTitle: false,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.person_add_alt_outlined),
-                tooltip: 'Invite',
-                onPressed: _openInvite,
-              ),
-              PopupMenuButton<String>(
-                tooltip: 'Trip options',
-                icon: const Icon(Icons.more_horiz_rounded),
-                position: PopupMenuPosition.under,
-                onSelected: (value) {
-                  switch (value) {
-                    case 'members':
-                      _openMembers();
-                    case 'deleted':
-                      _openRecentlyDeleted();
-                    case 'settings':
-                      _openTripSettings();
-                  }
-                },
-                itemBuilder: (_) => [
-                  const _MenuItem('members', 'People', Icons.group_outlined),
-                  const _MenuItem(
-                    'deleted',
-                    'Recently deleted',
-                    Icons.delete_outline_rounded,
-                  ),
-                  if (isOwner)
-                    const _MenuItem(
-                      'settings',
-                      'Trip settings',
-                      Icons.tune_rounded,
-                    ),
-                ],
-              ),
-            ],
-          ),
-          SliverToBoxAdapter(child: _TripHeader(summary: summary)),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _SegmentHeader(
-              background: context.colors.bg,
-              child: SegmentedButton<int>(
-                showSelectedIcon: false,
-                expandedInsets: EdgeInsets.zero,
-                segments: const [
-                  ButtonSegment(value: 0, label: Text('Expenses')),
-                  ButtonSegment(value: 1, label: Text('Settle up')),
-                ],
-                selected: {_tab},
-                onSelectionChanged: (selection) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _tab = selection.first);
-                },
-              ),
+    final others = summary.members
+        .where((member) => member.memberId != summary.currentUserId)
+        .map((member) => firstName(member.displayName))
+        .toList();
+    final dates = formatCompactDateRange(
+      summary.trip.startDate,
+      summary.trip.endDate,
+    );
+    final withWhom = others.isEmpty ? null : 'with ${joinNames(others)}';
+    final subtitle = [?dates, ?withWhom].join(' ');
+
+    return LargeTitleScaffold(
+      title: summary.trip.name,
+      subtitle: subtitle.isEmpty
+          ? null
+          : '${subtitle[0].toUpperCase()}${subtitle.substring(1)}',
+      backLabel: widget.backLabel,
+      onRefresh: _load,
+      actions: [
+        MenuAnchor(
+          alignmentOffset: const Offset(-150, 6),
+          style: MenuStyle(
+            backgroundColor: WidgetStatePropertyAll(
+              context.colors.isDark
+                  ? context.colors.surface2
+                  : context.colors.bg,
+            ),
+            elevation: const WidgetStatePropertyAll(8),
+            shadowColor: WidgetStatePropertyAll(
+              Colors.black.withValues(alpha: 0.3),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),
-        ],
-        body: KeyedSubtree(
-          key: ValueKey(_tab),
-          child: _tab == 0
-              ? _ExpensesTab(
-                  summary: summary,
-                  onRefresh: _load,
-                  onExpenseLongPress: _showExpenseActions,
-                  onReceiptTap: _openReceipt,
-                  onCommentsTap: _showComments,
-                  onClaimToggle: _toggleClaim,
-                  onDraftPublish: _confirmPublishDraft,
-                  onDraftLongPress: _showDraftActions,
-                  onRecurringTap: _showRecurringActions,
-                )
-              : SettleUpView(
-                  api: widget.api,
-                  summary: summary,
-                  onRefresh: _load,
-                ),
+          menuChildren: [
+            _menuItem(
+              'Invite people',
+              Icons.person_add_alt_outlined,
+              _openInvite,
+            ),
+            _menuItem('People', Icons.group_outlined, _openMembers),
+            _menuItem(
+              'Recently deleted',
+              Icons.delete_outline_rounded,
+              _openRecentlyDeleted,
+            ),
+            if (isOwner)
+              _menuItem('Trip settings', Icons.tune_rounded, _openTripSettings),
+          ],
+          builder: (context, controller, _) => FillCircleButton(
+            icon: Icons.more_horiz_rounded,
+            tooltip: 'Trip options',
+            onPressed: () =>
+                controller.isOpen ? controller.close() : controller.open(),
+          ),
+        ),
+      ],
+      bottomBar: BottomActionBar(
+        child: Row(
+          children: [
+            Expanded(
+              child: InkButton(
+                label: 'Add expense',
+                icon: Icons.add_rounded,
+                onPressed: _addExpense,
+              ),
+            ),
+            const SizedBox(width: 10),
+            FillCircleButton(
+              icon: Icons.photo_camera_outlined,
+              tooltip: 'Scan a receipt',
+              size: 50,
+              iconSize: 24,
+              onPressed: _chooseReceiptSource,
+            ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-class _MenuItem extends PopupMenuItem<String> {
-  const _MenuItem(String value, this.label, this.icon)
-    : super(value: value, child: null);
-
-  final String label;
-  final IconData icon;
-
-  @override
-  Widget? get child => Row(
-    children: [
-      Expanded(child: Text(label)),
-      const SizedBox(width: 24),
-      Icon(icon, size: 20),
-    ],
-  );
-}
-
-/// Pins the Expenses / Settle up control under the large title.
-class _SegmentHeader extends SliverPersistentHeaderDelegate {
-  final Widget child;
-  final Color background;
-
-  const _SegmentHeader({required this.child, required this.background});
-
-  @override
-  double get minExtent => 52;
-
-  @override
-  double get maxExtent => 52;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
-    return Container(
-      color: background,
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-      alignment: Alignment.center,
-      child: child,
+      children: [
+        _TripHero(summary: summary, onSettleUp: _openSettleUp),
+        _ExpensesSection(
+          summary: summary,
+          onExpenseLongPress: _showExpenseActions,
+          onReceiptTap: _openReceipt,
+          onCommentsTap: _showComments,
+          onClaimToggle: _toggleClaim,
+          onDraftPublish: _confirmPublishDraft,
+          onDraftLongPress: _showDraftActions,
+          onRecurringTap: _showRecurringActions,
+        ),
+      ],
     );
   }
 
-  @override
-  bool shouldRebuild(_SegmentHeader old) =>
-      old.child != child || old.background != background;
+  Widget _menuItem(String label, IconData icon, VoidCallback onPressed) =>
+      MenuItemButton(
+        onPressed: onPressed,
+        trailingIcon: Icon(icon, size: 20, color: context.colors.ink),
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(Size(220, 44)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 16),
+          ),
+          textStyle: WidgetStatePropertyAll(context.buttonLabel(17)),
+          foregroundColor: WidgetStatePropertyAll(context.colors.ink),
+        ),
+        child: Text(label),
+      );
 }
 
-/// Under the title: dates, where you stand, and the trip total.
-class _TripHeader extends StatelessWidget {
+/// Under the title: who you owe (or who owes you), the amount, the balance
+/// chart, and the way into settling up.
+class _TripHero extends StatelessWidget {
   final TripSummary summary;
+  final VoidCallback onSettleUp;
 
-  const _TripHeader({required this.summary});
+  const _TripHero({required this.summary, required this.onSettleUp});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final me = summary.currentUserId;
     final currency = summary.trip.currency;
     var balance = 0.0;
     for (final row in summary.balances) {
-      if (row.memberId == summary.currentUserId) {
+      if (row.memberId == me) {
         balance = row.balance;
         break;
       }
     }
-    final total = summary.expenses.fold<double>(0, (sum, e) => sum + e.total);
-    final count = summary.expenses.length;
+    final suggestions = computeSettlementSuggestions(summary.balances);
+    String name(String memberId) => firstName(
+      summary.members
+              .where((member) => member.memberId == memberId)
+              .firstOrNull
+              ?.displayName ??
+          'Someone',
+    );
+    final iPay = suggestions.where((s) => s.from == me).toList();
+    final paysMe = suggestions.where((s) => s.to == me).toList();
 
     final String label;
-    final Color color;
-    if (balance > 0.01) {
-      label = 'You’re owed';
-      color = colors.green;
-    } else if (balance < -0.01) {
-      label = 'You owe';
-      color = colors.orange;
+    if (balance < -0.01) {
+      label = iPay.length == 1 ? 'You owe ${name(iPay.first.to)}' : 'You owe';
+    } else if (balance > 0.01) {
+      label = paysMe.length == 1
+          ? '${name(paysMe.first.from)} owes you'
+          : 'You’re owed';
     } else {
-      label = 'You’re all settled';
-      color = colors.text;
+      label = 'You’re settled up';
     }
+    final showChart = summary.members.length > 1 && summary.balances.isNotEmpty;
 
-    final dateRange = formatDateRange(
-      summary.trip.startDate,
-      summary.trip.endDate,
-    );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.fromLTRB(kPageGutter, 26, kPageGutter, 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (dateRange != null)
-            Text(
-              dateRange,
-              style: TextStyle(fontSize: 15, color: colors.text2),
-            ),
           Text(
-            '$count ${count == 1 ? 'expense' : 'expenses'} · '
-            '${formatCurrency(total, currency)} total',
-            style: TextStyle(fontSize: 15, color: colors.text2),
+            label,
+            style: TextStyle(
+              fontSize: 17,
+              height: 22 / 17,
+              color: colors.text2,
+            ),
           ),
-          const SizedBox(height: 16),
-          Text(label, style: TextStyle(fontSize: 15, color: colors.text2)),
           if (balance.abs() > 0.01)
             AnimatedAmount(
               amount: balance.abs(),
               currency: currency,
-              style: TextStyle(
-                fontSize: 34,
-                fontWeight: FontWeight.w700,
-                color: color,
-                height: 1.15,
+              style: moneyStyle(
+                size: 56,
+                height: 62 / 56,
+                letterSpacing: -1,
+                color: colors.text,
               ),
             ),
+          if (showChart) ...[
+            const SizedBox(height: 18),
+            BalanceChart(
+              balances: summary.balances,
+              currentUserId: me,
+              currency: currency,
+            ),
+            const SizedBox(height: 20),
+            FillButton(label: 'Settle up', onPressed: onSettleUp),
+          ],
         ],
       ),
     );
   }
 }
 
-class _ExpensesTab extends StatefulWidget {
+class _ExpensesSection extends StatefulWidget {
   final TripSummary summary;
-  final Future<void> Function() onRefresh;
   final Future<void> Function(Expense) onExpenseLongPress;
   final Future<void> Function(Expense) onReceiptTap;
   final Future<void> Function(Expense) onCommentsTap;
@@ -1346,9 +1380,8 @@ class _ExpensesTab extends StatefulWidget {
   final Future<void> Function(Expense) onDraftLongPress;
   final Future<void> Function(RecurringExpense) onRecurringTap;
 
-  const _ExpensesTab({
+  const _ExpensesSection({
     required this.summary,
-    required this.onRefresh,
     required this.onExpenseLongPress,
     required this.onReceiptTap,
     required this.onCommentsTap,
@@ -1359,11 +1392,13 @@ class _ExpensesTab extends StatefulWidget {
   });
 
   @override
-  State<_ExpensesTab> createState() => _ExpensesTabState();
+  State<_ExpensesSection> createState() => _ExpensesSectionState();
 }
 
-class _ExpensesTabState extends State<_ExpensesTab> {
+class _ExpensesSectionState extends State<_ExpensesSection> {
   final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
+  bool _searchOpen = false;
 
   /// Normalized category key filter; empty = all.
   String _categoryFilter = '';
@@ -1371,10 +1406,28 @@ class _ExpensesTabState extends State<_ExpensesTab> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
   TripSummary get summary => widget.summary;
+
+  void _toggleSearch() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _searchOpen = !_searchOpen;
+      if (!_searchOpen) {
+        _searchController.clear();
+        _categoryFilter = '';
+        _searchFocus.unfocus();
+      }
+    });
+    if (_searchOpen) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _searchFocus.requestFocus(),
+      );
+    }
+  }
 
   List<Expense> _applyFilters(
     List<Expense> expenses,
@@ -1447,190 +1500,291 @@ class _ExpensesTabState extends State<_ExpensesTab> {
         .where((option) => option.$1 == _categoryFilter)
         .map((option) => option.$2)
         .firstOrNull;
+    final total = allExpenses.fold<double>(0, (sum, e) => sum + e.total);
+    const avatarIndent = kPageGutter + 36 + 12;
 
-    if (drafts.isEmpty && allExpenses.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: widget.onRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(32, 48, 32, 96),
-          children: [
-            Text(
+    String payerName(String memberId) => memberId == summary.currentUserId
+        ? 'You'
+        : firstName(membersById[memberId]?.displayName ?? 'Someone');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeading(
+          'Expenses',
+          subtitle: allExpenses.isEmpty
+              ? null
+              : '${formatCurrency(total, summary.trip.currency)} in total',
+          padding: const EdgeInsets.fromLTRB(kPageGutter, 30, kPageGutter, 0),
+          trailing: allExpenses.isEmpty && !filtering
+              ? null
+              : FillCircleButton(
+                  icon: _searchOpen
+                      ? Icons.close_rounded
+                      : Icons.search_rounded,
+                  tooltip: _searchOpen ? 'Close search' : 'Search expenses',
+                  iconSize: 20,
+                  onPressed: _toggleSearch,
+                ),
+        ),
+        if (_searchOpen)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(kPageGutter, 12, 8, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        focusNode: _searchFocus,
+                        onChanged: (_) => setState(() {}),
+                        textInputAction: TextInputAction.search,
+                        textCapitalization: TextCapitalization.none,
+                        autocorrect: false,
+                        maxLength: 100,
+                        decoration: InputDecoration(
+                          hintText: 'Search expenses',
+                          counterText: '',
+                          isDense: true,
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            size: 20,
+                          ),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  tooltip: 'Clear',
+                                  onPressed: () =>
+                                      setState(() => _searchController.clear()),
+                                  icon: Icon(
+                                    Icons.cancel_rounded,
+                                    size: 18,
+                                    color: colors.text2,
+                                  ),
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                    if (categoryOptions.isNotEmpty)
+                      PopupMenuButton<String>(
+                        tooltip: 'Filter by category',
+                        position: PopupMenuPosition.under,
+                        icon: Icon(
+                          Icons.filter_list_rounded,
+                          color: colors.ink,
+                        ),
+                        onSelected: (value) =>
+                            setState(() => _categoryFilter = value),
+                        itemBuilder: (_) => [
+                          CheckedPopupMenuItem(
+                            value: '',
+                            checked: _categoryFilter.isEmpty,
+                            child: const Text('All categories'),
+                          ),
+                          for (final option in categoryOptions)
+                            CheckedPopupMenuItem(
+                              value: option.$1,
+                              checked: _categoryFilter == option.$1,
+                              child: Text(option.$2),
+                            ),
+                        ],
+                      )
+                    else
+                      const SizedBox(width: 12),
+                  ],
+                ),
+                if (activeCategoryLabel != null) ...[
+                  const SizedBox(height: 8),
+                  InputChip(
+                    label: Text(activeCategoryLabel),
+                    onDeleted: () => setState(() => _categoryFilter = ''),
+                    deleteIconColor: colors.onInk,
+                    labelStyle: TextStyle(fontSize: 15, color: colors.onInk),
+                    backgroundColor: colors.ink,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        if (drafts.isEmpty && allExpenses.isEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(kPageGutter, 8, kPageGutter, 0),
+            child: Text(
               'No expenses yet. Add the first one with the button below.',
+              style: TextStyle(
+                fontSize: 15,
+                height: 20 / 15,
+                color: colors.text2,
+              ),
+            ),
+          ),
+        // Drafts are the caller's private list from a separate field;
+        // never merged into the group expenses or money math.
+        if (drafts.isNotEmpty)
+          GroupedSection(
+            header: 'Drafts · only you can see these',
+            smallHeader: true,
+            separatorIndent: avatarIndent,
+            margin: EdgeInsets.zero,
+            children: [
+              for (final draft in drafts)
+                _PlainExpenseRow(
+                  avatar: MemberAvatar(
+                    memberId: draft.paidByMemberId,
+                    displayName: payerName(draft.paidByMemberId),
+                    radius: 18,
+                  ),
+                  title: draft.description,
+                  subtitle: [
+                    'Draft',
+                    if ((draft.lineItems?.length ?? 0) > 0)
+                      '${draft.lineItems!.length} '
+                          '${draft.lineItems!.length == 1 ? 'item' : 'items'}',
+                  ].join(' · '),
+                  amount: formatCurrency(draft.total, draft.currency),
+                  trailing: TextButton(
+                    onPressed: () => widget.onDraftPublish(draft),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 32),
+                      padding: const EdgeInsets.only(left: 12),
+                      textStyle: context.buttonLabel(15, FontWeight.w600),
+                    ),
+                    child: const Text('Publish'),
+                  ),
+                  onTap: () => widget.onDraftLongPress(draft),
+                  onLongPress: () => widget.onDraftLongPress(draft),
+                ),
+            ],
+          ),
+        if (summary.recurringExpenses.isNotEmpty)
+          GroupedSection(
+            header: 'Repeating',
+            smallHeader: true,
+            separatorIndent: avatarIndent,
+            margin: EdgeInsets.zero,
+            children: [
+              for (final template in summary.recurringExpenses)
+                _PlainExpenseRow(
+                  avatar: const IconTile(icon: Icons.repeat_rounded),
+                  title: template.description,
+                  subtitle:
+                      '${template.cadence == 'weekly' ? 'Every week' : 'Every month'}'
+                      ' · next ${formatShortDate(template.nextRunAt) ?? 'soon'}',
+                  amount: formatCurrency(template.total, template.currency),
+                  onTap: () => widget.onRecurringTap(template),
+                ),
+            ],
+          ),
+        if (expenses.isEmpty && filtering)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Text(
+              'No expenses match.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 17, color: colors.text2),
             ),
-          ],
-        ),
-      );
-    }
+          ),
+        for (final (day, dayExpenses) in _byDay(expenses))
+          GroupedSection(
+            header: formatDayHeader(day),
+            smallHeader: true,
+            separatorIndent: avatarIndent,
+            margin: EdgeInsets.zero,
+            children: [
+              for (final expense in dayExpenses)
+                _ExpenseRow(
+                  expense: expense,
+                  membersById: membersById,
+                  currentUserId: summary.currentUserId,
+                  onLongPress: () => widget.onExpenseLongPress(expense),
+                  onReceiptTap: () => widget.onReceiptTap(expense),
+                  onCommentsTap: () => widget.onCommentsTap(expense),
+                  onClaimToggle: (item) => widget.onClaimToggle(expense, item),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
 
-    return RefreshIndicator(
-      onRefresh: widget.onRefresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(0, 4, 0, 96),
-        children: [
-          // Search appears once the list is long enough that scrolling
-          // stops being enough; category filtering hides behind one button.
-          if (allExpenses.length >= 4 || filtering)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 16),
+/// Avatar + title/subtitle + amount, the shape every expense-like row
+/// shares (drafts, repeating templates).
+class _PlainExpenseRow extends StatelessWidget {
+  final Widget avatar;
+  final String title;
+  final String subtitle;
+  final String amount;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  const _PlainExpenseRow({
+    required this.avatar,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    this.trailing,
+    this.onTap,
+    this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(kPageGutter, 10, kPageGutter, 10),
+        child: Row(
+          children: [
+            avatar,
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          onChanged: (_) => setState(() {}),
-                          textInputAction: TextInputAction.search,
-                          decoration: InputDecoration(
-                            hintText: 'Search',
-                            isDense: true,
-                            prefixIcon: const Icon(
-                              Icons.search_rounded,
-                              size: 20,
-                            ),
-                            suffixIcon: _searchController.text.isNotEmpty
-                                ? IconButton(
-                                    onPressed: () => setState(
-                                      () => _searchController.clear(),
-                                    ),
-                                    icon: const Icon(
-                                      Icons.cancel_rounded,
-                                      size: 18,
-                                    ),
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
-                      if (categoryOptions.isNotEmpty)
-                        PopupMenuButton<String>(
-                          tooltip: 'Filter by category',
-                          position: PopupMenuPosition.under,
-                          icon: Icon(
-                            _categoryFilter.isEmpty
-                                ? Icons.filter_list_rounded
-                                : Icons.filter_list_rounded,
-                            color: colors.accent,
-                          ),
-                          onSelected: (value) =>
-                              setState(() => _categoryFilter = value),
-                          itemBuilder: (_) => [
-                            CheckedPopupMenuItem(
-                              value: '',
-                              checked: _categoryFilter.isEmpty,
-                              child: const Text('All categories'),
-                            ),
-                            for (final option in categoryOptions)
-                              CheckedPopupMenuItem(
-                                value: option.$1,
-                                checked: _categoryFilter == option.$1,
-                                child: Text(option.$2),
-                              ),
-                          ],
-                        )
-                      else
-                        const SizedBox(width: 8),
-                    ],
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, height: 22 / 17),
                   ),
-                  if (activeCategoryLabel != null) ...[
-                    const SizedBox(height: 8),
-                    InputChip(
-                      label: Text(activeCategoryLabel),
-                      onDeleted: () => setState(() => _categoryFilter = ''),
-                      deleteIconColor: colors.accent,
-                      labelStyle: TextStyle(fontSize: 15, color: colors.accent),
-                      backgroundColor: colors.accent.withValues(
-                        alpha: colors.isDark ? 0.25 : 0.12,
-                      ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 20 / 15,
+                      color: colors.text2,
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
-          // Drafts are the caller's private list from a separate field;
-          // never merged into the group expenses or money math.
-          if (drafts.isNotEmpty)
-            GroupedSection(
-              header: 'Drafts',
-              footer: 'Only you can see drafts until you publish them.',
-              children: [
-                for (final draft in drafts)
-                  GroupedRow(
-                    title: draft.description,
-                    subtitle: [
-                      formatCurrency(draft.total, draft.currency),
-                      if ((draft.lineItems?.length ?? 0) > 0)
-                        '${draft.lineItems!.length} '
-                            '${draft.lineItems!.length == 1 ? 'item' : 'items'}',
-                    ].join(' · '),
-                    trailing: TextButton(
-                      onPressed: () => widget.onDraftPublish(draft),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(44, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        textStyle: context.buttonLabel(17, FontWeight.w600),
-                      ),
-                      child: const Text('Publish'),
-                    ),
-                    onTap: () => widget.onDraftLongPress(draft),
-                    onLongPress: () => widget.onDraftLongPress(draft),
-                  ),
-              ],
-            ),
-          if (summary.recurringExpenses.isNotEmpty)
-            GroupedSection(
-              header: 'Recurring',
-              children: [
-                for (final template in summary.recurringExpenses)
-                  GroupedRow(
-                    title: template.description,
-                    subtitle:
-                        '${template.cadence == 'weekly' ? 'Every week' : 'Every month'}'
-                        ' · next ${formatShortDate(template.nextRunAt) ?? 'soon'}',
-                    value: formatCurrency(template.total, template.currency),
-                    onTap: () => widget.onRecurringTap(template),
-                  ),
-              ],
-            ),
-          if (expenses.isEmpty && filtering)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Text(
-                'No expenses match.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 17, color: colors.text2),
+            const SizedBox(width: 12),
+            Text(
+              amount,
+              style: moneyStyle(
+                size: 17,
+                weight: FontWeight.w500,
+                height: 22 / 17,
               ),
             ),
-          for (final (day, dayExpenses) in _byDay(expenses))
-            GroupedSection(
-              header: formatDayHeader(day),
-              children: [
-                for (final expense in dayExpenses)
-                  _ExpenseRow(
-                    expense: expense,
-                    membersById: membersById,
-                    currentUserId: summary.currentUserId,
-                    onLongPress: () => widget.onExpenseLongPress(expense),
-                    onReceiptTap: () => widget.onReceiptTap(expense),
-                    onCommentsTap: () => widget.onCommentsTap(expense),
-                    onClaimToggle: (item) =>
-                        widget.onClaimToggle(expense, item),
-                  ),
-              ],
-            ),
-        ],
+            ?trailing,
+          ],
+        ),
       ),
     );
   }
 }
 
-/// One expense: what, who paid, how it's split, your share. Tap to expand
-/// details (items you can claim, receipt, comments, more actions).
+/// One expense: payer avatar, what, who paid, total and your share. Tap to
+/// expand details (items you can claim, receipt, comments, more actions).
 class _ExpenseRow extends StatefulWidget {
   final Expense expense;
   final Map<String, TripMember> membersById;
@@ -1693,10 +1847,10 @@ class _ExpenseRowState extends State<_ExpenseRow> {
         .length;
     final shared = expense.sharedWithMemberIds;
     final split = hasItems
-        ? 'split by item'
+        ? 'Split by item'
         : shared.length == 1
-        ? 'for ${shared.first == me ? 'you' : _memberName(shared.first)}'
-        : 'split ${shared.length} ways';
+        ? 'For ${shared.first == me ? 'you' : _memberName(shared.first)}'
+        : 'Split ${shared.length} ways';
     final myShare = expense.allocations
         .where((allocation) => allocation.memberId == me)
         .fold<double>(0, (sum, allocation) => sum + allocation.amount);
@@ -1706,6 +1860,7 @@ class _ExpenseRowState extends State<_ExpenseRow> {
             ? null
             : expense.category!.trim());
     final details = [
+      split,
       ?category,
       if ((expense.tax ?? 0) > 0)
         'Tax ${formatCurrency(expense.tax!, currency)}',
@@ -1717,189 +1872,205 @@ class _ExpenseRowState extends State<_ExpenseRow> {
     final actionStyle = TextButton.styleFrom(
       minimumSize: const Size(0, 36),
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      textStyle: context.buttonLabel(15),
+      textStyle: context.buttonLabel(15, FontWeight.w600),
+    );
+    final secondary = TextStyle(
+      fontSize: 15,
+      height: 20 / 15,
+      color: colors.text2,
     );
 
     return InkWell(
       onTap: () => setState(() => _expanded = !_expanded),
       onLongPress: widget.onLongPress,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-        child: Column(
+        padding: const EdgeInsets.fromLTRB(kPageGutter, 10, kPageGutter, 10),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: MemberAvatar(
+                memberId: expense.paidByMemberId,
+                displayName: payer,
+                radius: 18,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        expense.description,
-                        maxLines: _expanded ? 3 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 17),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$payer paid · $split'
-                        '${unclaimedCount > 0 ? ' · $unclaimedCount unclaimed' : ''}',
-                        style: TextStyle(fontSize: 15, color: colors.text2),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      formatCurrency(expense.total, currency),
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontFeatures: kTabularFigures,
-                      ),
-                    ),
-                    if (myShare > 0.005) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        'you ${formatCurrency(myShare, currency)}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: colors.text2,
-                          fontFeatures: kTabularFigures,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              expense.description,
+                              maxLines: _expanded ? 3 : 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 17,
+                                height: 22 / 17,
+                              ),
+                            ),
+                            Text(
+                              '$payer paid'
+                              '${unclaimedCount > 0 ? ' · $unclaimedCount unclaimed' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: secondary,
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-            if (_expanded) ...[
-              if (details.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  details.join(' · '),
-                  style: TextStyle(fontSize: 13, color: colors.text2),
-                ),
-              ],
-              if (hasItems) ...[
-                const SizedBox(height: 10),
-                if (canClaim)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      unclaimedCount > 0
-                          ? 'Tap an item to claim it. Anything nobody '
-                                'claims stays with $payer.'
-                          : 'Tap an item to claim or unclaim it.',
-                      style: TextStyle(fontSize: 13, color: colors.text2),
-                    ),
-                  ),
-                ...lineItems.map((item) {
-                  final mine = item.assignedMemberIds.contains(me);
-                  final names = [
-                    if (mine) 'you',
-                    ...item.assignedMemberIds
-                        .where((id) => id != me)
-                        .map(_memberName),
-                  ];
-                  final saving = _savingItemId == item.lineItemId;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: canClaim ? () => _toggleClaim(item) : null,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          if (canClaim)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 10),
-                              child: saving
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: Padding(
-                                        padding: EdgeInsets.all(2),
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
+                          Text(
+                            formatCurrency(expense.total, currency),
+                            style: moneyStyle(
+                              size: 17,
+                              weight: FontWeight.w500,
+                              height: 22 / 17,
+                            ),
+                          ),
+                          if (myShare > 0.005)
+                            Text(
+                              'you ${formatCurrency(myShare, currency)}',
+                              style: moneyStyle(
+                                size: 15,
+                                weight: FontWeight.w400,
+                                height: 20 / 15,
+                                color: colors.text2,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (_expanded) ...[
+                    const SizedBox(height: 8),
+                    Text(details.join(' · '), style: secondary),
+                    if (hasItems) ...[
+                      const SizedBox(height: 10),
+                      if (canClaim)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            unclaimedCount > 0
+                                ? 'Tap an item to claim it. Anything nobody '
+                                      'claims stays with ${payer == 'You' ? 'you' : payer}.'
+                                : 'Tap an item to claim or unclaim it.',
+                            style: TextStyle(fontSize: 13, color: colors.text2),
+                          ),
+                        ),
+                      ...lineItems.map((item) {
+                        final mine = item.assignedMemberIds.contains(me);
+                        final names = [
+                          if (mine) 'you',
+                          ...item.assignedMemberIds
+                              .where((id) => id != me)
+                              .map(_memberName),
+                        ];
+                        final saving = _savingItemId == item.lineItemId;
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: canClaim ? () => _toggleClaim(item) : null,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                if (canClaim)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 10),
+                                    child: saving
+                                        ? const SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: Padding(
+                                              padding: EdgeInsets.all(2),
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                              ),
+                                            ),
+                                          )
+                                        : CheckCircle(checked: mine, size: 22),
+                                  ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.description,
+                                        style: const TextStyle(fontSize: 15),
+                                      ),
+                                      Text(
+                                        names.isEmpty
+                                            ? 'Unclaimed'
+                                            : names.join(', '),
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: names.isEmpty
+                                              ? colors.owe
+                                              : colors.text2,
                                         ),
                                       ),
-                                    )
-                                  : Icon(
-                                      mine
-                                          ? Icons.check_circle_rounded
-                                          : Icons.circle_outlined,
-                                      size: 22,
-                                      color: mine
-                                          ? colors.accent
-                                          : colors.text3,
-                                    ),
-                            ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.description,
-                                  style: const TextStyle(fontSize: 15),
+                                    ],
+                                  ),
                                 ),
                                 Text(
-                                  names.isEmpty
-                                      ? 'Unclaimed'
-                                      : names.join(', '),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: names.isEmpty
-                                        ? colors.orange
-                                        : colors.text2,
+                                  formatCurrency(item.total, currency),
+                                  style: moneyStyle(
+                                    size: 15,
+                                    weight: FontWeight.w400,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          Text(
-                            formatCurrency(item.total, currency),
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontFeatures: kTabularFigures,
+                        );
+                      }),
+                    ],
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        if (expense.receiptId != null)
+                          TextButton.icon(
+                            onPressed: widget.onReceiptTap,
+                            style: actionStyle,
+                            icon: const Icon(
+                              Icons.receipt_long_outlined,
+                              size: 18,
                             ),
+                            label: const Text('Receipt'),
                           ),
-                        ],
-                      ),
+                        TextButton.icon(
+                          onPressed: widget.onCommentsTap,
+                          style: actionStyle,
+                          icon: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Comments'),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: widget.onLongPress,
+                          style: actionStyle,
+                          child: const Text('More'),
+                        ),
+                      ],
                     ),
-                  );
-                }),
-              ],
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  if (expense.receiptId != null)
-                    TextButton.icon(
-                      onPressed: widget.onReceiptTap,
-                      style: actionStyle,
-                      icon: const Icon(Icons.receipt_long_outlined, size: 18),
-                      label: const Text('Receipt'),
-                    ),
-                  TextButton.icon(
-                    onPressed: widget.onCommentsTap,
-                    style: actionStyle,
-                    icon: const Icon(
-                      Icons.chat_bubble_outline_rounded,
-                      size: 18,
-                    ),
-                    label: const Text('Comments'),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: widget.onLongPress,
-                    style: actionStyle,
-                    child: const Text('More'),
-                  ),
+                  ],
                 ],
               ),
-            ],
+            ),
           ],
         ),
       ),

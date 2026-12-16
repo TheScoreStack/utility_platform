@@ -5,6 +5,7 @@ import '../../../core/api_client.dart';
 import '../../../core/app_theme.dart';
 import '../../../core/auth_messages.dart';
 import '../../../core/auth_service.dart';
+import '../../../core/grouped_list.dart';
 import '../../../models/models.dart';
 import '../widgets/member_avatar.dart';
 import '../widgets/payment_methods_sheet.dart';
@@ -140,181 +141,163 @@ class _AccountScreenState extends State<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
+    final colors = context.colors;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Account'), centerTitle: false),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : profile == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.cloud_off_rounded,
-                      size: 40,
-                      color: context.colors.text3,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _error ?? 'Could not load your profile.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: context.colors.text2),
-                    ),
-                    const SizedBox(height: 16),
-                    OutlinedButton.icon(
-                      onPressed: _load,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Try again'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Container(
+    if (_loading || profile == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Account'), toolbarHeight: 44),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : Center(
+                child: Padding(
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    color: context.colors.surface,
-                  ),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      MemberAvatar(
-                        memberId: profile.userId,
-                        displayName:
-                            profile.displayName ?? profile.email ?? '?',
-                        radius: 32,
+                      Icon(
+                        Icons.cloud_off_rounded,
+                        size: 40,
+                        color: colors.text3,
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        profile.displayName ?? profile.email ?? 'Your account',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        _error ?? 'Could not load your profile.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.text2),
                       ),
-                      if (profile.email != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          profile.email!,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: context.colors.text2,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(
-                          Icons.account_balance_wallet_rounded,
-                        ),
-                        title: const Text('Payment methods'),
-                        subtitle: Text(
-                          _paymentMethodsSummary,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.colors.text2,
-                          ),
-                        ),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: context.colors.text3,
-                        ),
-                        onTap: _openPaymentMethods,
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.password_rounded),
-                        title: const Text('Change password'),
-                        trailing: Icon(
-                          Icons.chevron_right_rounded,
-                          color: context.colors.text3,
-                        ),
-                        onTap: _openChangePassword,
-                      ),
-                      const Divider(height: 1),
-                      ListTile(
-                        leading: const Icon(Icons.logout_rounded),
-                        title: const Text('Sign out'),
-                        onTap: () => Navigator.of(
-                          context,
-                        ).pop(AccountScreenResult.signedOut),
+                      const SizedBox(height: 16),
+                      FillButton(
+                        label: 'Try again',
+                        icon: Icons.refresh_rounded,
+                        compact: true,
+                        onPressed: _load,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        secondary: const Icon(
-                          Icons.notifications_active_rounded,
-                        ),
-                        title: const Text('Activity notifications'),
-                        subtitle: Text(
-                          'New expenses, settlements, and people joining',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.colors.text2,
-                          ),
-                        ),
-                        value: profile.notifyActivity,
-                        onChanged: (value) =>
-                            _setNotificationPref(activity: value),
+              ),
+      );
+    }
+
+    const iconIndent = kPageGutter + 36 + 12;
+    final name = profile.displayName ?? profile.email ?? 'Your account';
+
+    return LargeTitleScaffold(
+      title: 'Account',
+      backLabel: 'Back',
+      onRefresh: _load,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(kPageGutter, 20, kPageGutter, 0),
+          child: Row(
+            children: [
+              MemberAvatar(
+                memberId: profile.userId,
+                displayName: profile.displayName ?? profile.email ?? '?',
+                radius: 30,
+                fullInitials: true,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const Divider(height: 1),
-                      SwitchListTile(
-                        secondary: const Icon(Icons.mode_comment_outlined),
-                        title: const Text('Comment notifications'),
-                        subtitle: Text(
-                          'Replies on expenses you added or commented on',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: context.colors.text2,
-                          ),
-                        ),
-                        value: profile.notifyComments,
-                        onChanged: (value) =>
-                            _setNotificationPref(comments: value),
+                    ),
+                    if (profile.email != null)
+                      Text(
+                        profile.email!,
+                        style: TextStyle(fontSize: 15, color: colors.text2),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.delete_forever_rounded,
-                      color: context.colors.red,
-                    ),
-                    title: Text(
-                      'Delete account',
-                      style: TextStyle(color: context.colors.red),
-                    ),
-                    subtitle: Text(
-                      'Permanently removes your login and profile.',
-                      style: TextStyle(fontSize: 12, color: context.colors.text2),
-                    ),
-                    onTap: _openDeleteAccount,
-                  ),
-                ),
-              ],
+              ),
+            ],
+          ),
+        ),
+        GroupedSection(
+          header: 'Getting paid',
+          separatorIndent: iconIndent,
+          children: [
+            GroupedRow(
+              leading: const IconTile(
+                icon: Icons.account_balance_wallet_outlined,
+              ),
+              title: 'Payment methods',
+              subtitle: _paymentMethodsSummary,
+              subtitleMaxLines: 2,
+              chevron: true,
+              onTap: _openPaymentMethods,
             ),
+          ],
+        ),
+        GroupedSection(
+          header: 'Notifications',
+          separatorIndent: iconIndent,
+          children: [
+            GroupedRow(
+              leading: const IconTile(icon: Icons.notifications_none_rounded),
+              title: 'Activity',
+              subtitle: 'New expenses, payments, and people joining',
+              trailing: Switch.adaptive(
+                value: profile.notifyActivity,
+                onChanged: (value) => _setNotificationPref(activity: value),
+              ),
+            ),
+            GroupedRow(
+              leading: const IconTile(icon: Icons.mode_comment_outlined),
+              title: 'Comments',
+              subtitle: 'Replies on expenses you added or commented on',
+              trailing: Switch.adaptive(
+                value: profile.notifyComments,
+                onChanged: (value) => _setNotificationPref(comments: value),
+              ),
+            ),
+          ],
+        ),
+        GroupedSection(
+          header: 'Sign-in',
+          separatorIndent: iconIndent,
+          children: [
+            GroupedRow(
+              leading: const IconTile(icon: Icons.password_rounded),
+              title: 'Change password',
+              chevron: true,
+              onTap: _openChangePassword,
+            ),
+            GroupedRow(
+              leading: const IconTile(icon: Icons.logout_rounded),
+              title: 'Sign out',
+              onTap: () =>
+                  Navigator.of(context).pop(AccountScreenResult.signedOut),
+            ),
+            GroupedRow(
+              leading: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colors.red.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 21,
+                  color: colors.red,
+                ),
+              ),
+              title: 'Delete account',
+              titleColor: colors.red,
+              subtitle: 'Permanently removes your login and profile.',
+              onTap: _openDeleteAccount,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -423,16 +406,16 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 enabled: !_working,
                 obscureText: _obscure,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'New password',
-                ),
+                decoration: const InputDecoration(labelText: 'New password'),
               ),
               const SizedBox(height: 6),
               Text(
                 showHintAsWarning ? newError : kPasswordRequirementsHint,
                 style: TextStyle(
                   fontSize: 12,
-                  color: showHintAsWarning ? context.colors.orange : context.colors.text2,
+                  color: showHintAsWarning
+                      ? context.colors.orange
+                      : context.colors.text2,
                 ),
               ),
               const SizedBox(height: 12),

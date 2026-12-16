@@ -119,11 +119,11 @@ class _SignInScreenState extends State<SignInScreen> {
                       children: [
                         CircleAvatar(
                           radius: 32,
-                          backgroundColor: context.colors.surface2,
+                          backgroundColor: context.colors.fill,
                           child: Icon(
                             Icons.currency_exchange_rounded,
                             size: 30,
-                            color: context.colors.accent,
+                            color: context.colors.ink,
                           ),
                         ),
                         const SizedBox(height: 20),

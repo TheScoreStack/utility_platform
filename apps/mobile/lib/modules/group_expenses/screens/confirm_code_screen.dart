@@ -174,11 +174,11 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                       children: [
                         CircleAvatar(
                           radius: 32,
-                          backgroundColor: context.colors.surface2,
+                          backgroundColor: context.colors.fill,
                           child: Icon(
                             Icons.mark_email_read_rounded,
                             size: 30,
-                            color: context.colors.accent,
+                            color: context.colors.ink,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -217,7 +217,9 @@ class _ConfirmCodeScreenState extends State<ConfirmCodeScreen> {
                             hintStyle: TextStyle(
                               fontSize: 28,
                               letterSpacing: 12,
-                              color: context.colors.text.withValues(alpha: 0.25),
+                              color: context.colors.text.withValues(
+                                alpha: 0.25,
+                              ),
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),

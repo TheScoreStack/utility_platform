@@ -142,11 +142,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       children: [
                         CircleAvatar(
                           radius: 32,
-                          backgroundColor: context.colors.surface2,
+                          backgroundColor: context.colors.fill,
                           child: Icon(
                             Icons.person_add_alt_1_rounded,
                             size: 30,
-                            color: context.colors.accent,
+                            color: context.colors.ink,
                           ),
                         ),
                         const SizedBox(height: 20),

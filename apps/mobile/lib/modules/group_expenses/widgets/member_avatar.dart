@@ -2,34 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/app_theme.dart';
-
-/// Deterministic avatar colors, ported from the web's `seedAvatar`
-/// (`apps/web/src/lib/avatarPalette.ts`): hash the memberId and pick from a
-/// small fixed palette so every screen renders the same color per person.
-const List<Color> _avatarPalette = [
-  Color(0xFFEC4899), // pink
-  Color(0xFF2563EB), // blue
-  Color(0xFF059669), // green
-  Color(0xFFD97706), // amber
-  Color(0xFF7C3AED), // violet
-  Color(0xFFDC2626), // red
-  Color(0xFF0891B2), // cyan
-  Color(0xFFEA580C), // orange
-];
-
-int _hashString(String value) {
-  var hash = 0;
-  for (final code in value.codeUnits) {
-    hash = ((hash << 5) - hash + code) & 0xFFFFFFFF;
-  }
-  // Match the JS `| 0` signed 32-bit wrap before taking the absolute value.
-  if (hash >= 0x80000000) hash -= 0x100000000;
-  return hash.abs();
-}
-
-Color seedAvatarColor(String key) =>
-    _avatarPalette[_hashString(key.isEmpty ? 'anon' : key) %
-        _avatarPalette.length];
+import '../../../core/grouped_list.dart';
+import '../../../core/person_colors.dart';
 
 String initialsFor(String name) {
   final parts = name
@@ -46,40 +20,39 @@ String initialsFor(String name) {
   return (parts.first[0] + parts.last[0]).toUpperCase();
 }
 
-/// Initials on a neutral circle, like iOS Contacts.
+/// A member's initial on their identity color ([PersonColors]): grey for
+/// you, a stable per-trip color for everyone else.
 class MemberAvatar extends StatelessWidget {
   final String memberId;
   final String displayName;
   final double radius;
+
+  /// Two-letter initials (profile header) instead of the first letter.
+  final bool fullInitials;
 
   const MemberAvatar({
     super.key,
     required this.memberId,
     required this.displayName,
     this.radius = 14,
+    this.fullInitials = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: context.colors.isDark
-          ? const Color(0xFF636366)
-          : const Color(0xFFAEAEB2),
-      child: Text(
-        initialsFor(displayName),
-        style: TextStyle(
-          fontSize: radius * 0.75,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
-        ),
-      ),
+    return PersonAvatar(
+      name: displayName,
+      color: PersonColors.of(memberId),
+      size: radius * 2,
+      initials: fullInitials
+          ? initialsFor(displayName)
+          : (PersonColors.isYou(memberId) ? 'Y' : null),
     );
   }
 }
 
-/// Tappable avatar chip used for item assignment: filled with a check when
-/// selected, outlined when not.
+/// Tappable name chip used for item assignment: ink with a check when
+/// selected, plain fill when not.
 class MemberToggleChip extends StatelessWidget {
   final String memberId;
   final String displayName;
@@ -107,14 +80,12 @@ class MemberToggleChip extends StatelessWidget {
       label: Text(displayName),
       labelStyle: TextStyle(
         fontSize: 15,
-        color: selected ? colors.accent : colors.text,
+        color: selected ? colors.onInk : colors.text,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
       ),
-      selectedColor: colors.accent.withValues(
-        alpha: colors.isDark ? 0.25 : 0.12,
-      ),
-      checkmarkColor: colors.accent,
-      backgroundColor: colors.isDark ? colors.surface2 : colors.surface,
+      selectedColor: colors.ink,
+      checkmarkColor: colors.onInk,
+      backgroundColor: colors.fill,
       side: BorderSide.none,
       shape: const StadiumBorder(),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

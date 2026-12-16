@@ -7,24 +7,43 @@ import '../../../core/app_theme.dart';
 import '../../../core/formatters.dart';
 import '../../../core/grouped_list.dart';
 import '../../../core/payment_links.dart';
+import '../../../core/person_colors.dart';
 import '../../../core/settlement_suggestions.dart';
 import '../../../models/models.dart';
-import 'animated_amount.dart';
 import 'member_avatar.dart';
 
-/// "Settle up" tab: per-member balances, suggested payments, pending
-/// settlements (with confirm + payment deep links), and confirmed history.
-class SettleUpView extends StatelessWidget {
+/// Settle up, pushed from the trip: your own payment as a card (pay / mark
+/// as paid, or record what someone paid you), everyone else's suggested
+/// payments, payments waiting for confirmation, and the paid history.
+class SettleUpScreen extends StatefulWidget {
   final ApiClient api;
-  final TripSummary summary;
-  final Future<void> Function() onRefresh;
+  final TripSummary initialSummary;
 
-  const SettleUpView({
+  /// Reloads the trip (the trip screen's loader) and returns the fresh
+  /// summary, or null when it failed.
+  final Future<TripSummary?> Function() reload;
+
+  const SettleUpScreen({
     super.key,
     required this.api,
-    required this.summary,
-    required this.onRefresh,
+    required this.initialSummary,
+    required this.reload,
   });
+
+  @override
+  State<SettleUpScreen> createState() => _SettleUpScreenState();
+}
+
+class _SettleUpScreenState extends State<SettleUpScreen> {
+  late TripSummary _summary = widget.initialSummary;
+
+  ApiClient get api => widget.api;
+  TripSummary get summary => _summary;
+
+  Future<void> onRefresh() async {
+    final fresh = await widget.reload();
+    if (fresh != null && mounted) setState(() => _summary = fresh);
+  }
 
   TripMember? _member(String memberId) {
     for (final member in summary.members) {
@@ -35,6 +54,18 @@ class SettleUpView extends StatelessWidget {
 
   String _name(String memberId) =>
       firstName(_member(memberId)?.displayName ?? 'Someone');
+
+  /// "You" for the signed-in user, otherwise the first name.
+  String _who(String memberId, {bool lower = false}) =>
+      memberId == summary.currentUserId
+      ? (lower ? 'you' : 'You')
+      : _name(memberId);
+
+  Widget _avatar(String memberId, double size) => MemberAvatar(
+    memberId: memberId,
+    displayName: _member(memberId)?.displayName ?? '?',
+    radius: size / 2,
+  );
 
   /// Mirrors the server rule: participants, whoever recorded it, or the
   /// trip owner can edit/delete a settlement.
@@ -48,10 +79,7 @@ class SettleUpView extends StatelessWidget {
 
   /// Without [suggestion] the sheet is free-form: pick who pays whom and
   /// any amount — for money that moved outside the suggested pairings.
-  Future<void> _recordSettlement(
-    BuildContext context, [
-    SettlementSuggestion? suggestion,
-  ]) async {
+  Future<void> _recordSettlement([SettlementSuggestion? suggestion]) async {
     final recorded = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -61,7 +89,6 @@ class SettleUpView extends StatelessWidget {
         summary: summary,
         suggestion: suggestion,
         onPay: (method, handle, amount) => _openPaymentLink(
-          context,
           method,
           handle,
           amount: amount,
@@ -69,17 +96,14 @@ class SettleUpView extends StatelessWidget {
         ),
       ),
     );
-    if (recorded == true && context.mounted) {
+    if (recorded == true && mounted) {
       HapticFeedback.mediumImpact();
-      showAppSnackBar(context, 'Settlement recorded', success: true);
+      showAppSnackBar(context, 'Payment recorded', success: true);
       await onRefresh();
     }
   }
 
-  Future<void> _showSettlementActions(
-    BuildContext context,
-    Settlement settlement,
-  ) async {
+  Future<void> _showSettlementActions(Settlement settlement) async {
     HapticFeedback.selectionClick();
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -88,11 +112,10 @@ class SettleUpView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const SizedBox(height: 8),
             ListTile(
               title: Text(
-                '${_name(settlement.fromMemberId)} → '
-                '${_name(settlement.toMemberId)}',
+                '${_who(settlement.fromMemberId)} paid '
+                '${_who(settlement.toMemberId, lower: true)}',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
@@ -102,13 +125,13 @@ class SettleUpView extends StatelessWidget {
             ),
             const Divider(height: 1),
             ListTile(
-              leading: const Icon(Icons.edit_rounded),
+              leading: const Icon(Icons.edit_outlined),
               title: const Text('Edit payment'),
               subtitle: settlement.confirmedAt != null
                   ? Text(
                       'Changing the amount resets the confirmation.',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         color: context.colors.text2,
                       ),
                     )
@@ -121,7 +144,7 @@ class SettleUpView extends StatelessWidget {
                 color: context.colors.red,
               ),
               title: Text(
-                'Delete settlement',
+                'Delete payment',
                 style: TextStyle(color: context.colors.red),
               ),
               onTap: () => Navigator.of(sheetContext).pop('delete'),
@@ -131,18 +154,15 @@ class SettleUpView extends StatelessWidget {
         ),
       ),
     );
-    if (action == null || !context.mounted) return;
+    if (action == null || !mounted) return;
     if (action == 'edit') {
-      await _editSettlement(context, settlement);
+      await _editSettlement(settlement);
     } else if (action == 'delete') {
-      await _deleteSettlement(context, settlement);
+      await _deleteSettlement(settlement);
     }
   }
 
-  Future<void> _editSettlement(
-    BuildContext context,
-    Settlement settlement,
-  ) async {
+  Future<void> _editSettlement(Settlement settlement) async {
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -153,62 +173,51 @@ class SettleUpView extends StatelessWidget {
         initial: settlement,
       ),
     );
-    if (saved == true && context.mounted) {
+    if (saved == true && mounted) {
       HapticFeedback.mediumImpact();
-      showAppSnackBar(context, 'Settlement updated', success: true);
+      showAppSnackBar(context, 'Payment updated', success: true);
       await onRefresh();
     }
   }
 
-  Future<void> _deleteSettlement(
-    BuildContext context,
-    Settlement settlement,
-  ) async {
+  Future<void> _deleteSettlement(Settlement settlement) async {
     try {
       await api.delete(
         '/trips/${summary.trip.tripId}/settlements/${settlement.settlementId}',
       );
-      if (!context.mounted) return;
+      if (!mounted) return;
       HapticFeedback.lightImpact();
-      showAppSnackBar(context, 'Settlement deleted', success: true);
+      showAppSnackBar(context, 'Payment deleted', success: true);
       await onRefresh();
     } on ApiException catch (error) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       showAppSnackBar(context, error.message, error: true);
     } catch (_) {
-      if (!context.mounted) return;
-      showAppSnackBar(context, 'Could not delete the settlement.', error: true);
+      if (!mounted) return;
+      showAppSnackBar(context, 'Could not delete the payment.', error: true);
     }
   }
 
-  Future<void> _confirmSettlement(
-    BuildContext context,
-    Settlement settlement,
-  ) async {
+  Future<void> _confirmSettlement(Settlement settlement) async {
     try {
       await api.patch(
         '/trips/${summary.trip.tripId}/settlements/${settlement.settlementId}',
         {'confirmed': true},
       );
-      if (!context.mounted) return;
+      if (!mounted) return;
       HapticFeedback.mediumImpact();
       showAppSnackBar(context, 'Marked as received', success: true);
       await onRefresh();
     } on ApiException catch (error) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       showAppSnackBar(context, error.message, error: true);
     } catch (_) {
-      if (!context.mounted) return;
-      showAppSnackBar(
-        context,
-        'Could not confirm the settlement.',
-        error: true,
-      );
+      if (!mounted) return;
+      showAppSnackBar(context, 'Could not confirm the payment.', error: true);
     }
   }
 
   Future<void> _openPaymentLink(
-    BuildContext context,
     String method,
     String handle, {
     required double amount,
@@ -216,7 +225,7 @@ class SettleUpView extends StatelessWidget {
   }) async {
     if (method == 'zelle') {
       await Clipboard.setData(ClipboardData(text: handle));
-      if (context.mounted) {
+      if (mounted) {
         showAppSnackBar(context, 'Zelle handle copied: $handle', success: true);
       }
       return;
@@ -254,7 +263,7 @@ class SettleUpView extends StatelessWidget {
     );
     if (link == null) {
       await Clipboard.setData(ClipboardData(text: handle));
-      if (context.mounted) {
+      if (mounted) {
         showAppSnackBar(context, 'Payment handle copied: $handle');
       }
       return;
@@ -263,7 +272,7 @@ class SettleUpView extends StatelessWidget {
       Uri.parse(link),
       mode: LaunchMode.externalApplication,
     );
-    if (!launched && context.mounted) {
+    if (!launched && mounted) {
       showAppSnackBar(context, 'Could not open the payment app.', error: true);
     }
   }
@@ -271,195 +280,370 @@ class SettleUpView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final currency = summary.trip.currency;
+    final me = summary.currentUserId;
     final suggestions = computeSettlementSuggestions(summary.balances);
+    final mine = suggestions.where((s) => s.from == me || s.to == me).toList();
+    final others = suggestions
+        .where((s) => s.from != me && s.to != me)
+        .toList();
     final pending = summary.pendingSettlements;
     final confirmed = summary.settlements
         .where((settlement) => settlement.confirmedAt != null)
         .toList();
-    final allSettled = suggestions.isEmpty && pending.isEmpty;
+    final count = suggestions.length;
+    final subtitle = count == 0
+        ? 'Everyone’s settled up.'
+        : '${numberWord(count)} ${count == 1 ? 'payment clears' : 'payments clear'} '
+              'every balance.';
+    const pairIndent = kPageGutter + 52 + 12;
 
-    return RefreshIndicator(
+    return LargeTitleScaffold(
+      title: 'Settle up',
+      subtitle: subtitle,
+      subtitleStyle: TextStyle(
+        fontSize: 17,
+        height: 22 / 17,
+        color: colors.text2,
+      ),
+      backLabel: summary.trip.name,
       onRefresh: onRefresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(0, 8, 0, 96),
-        children: [
-          if (allSettled)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(32, 8, 32, 24),
-              child: Text(
-                'Everyone’s settled up.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 17, color: colors.text2),
+      children: [
+        for (final suggestion in mine)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(kPageGutter, 24, kPageGutter, 0),
+            child: _YourPaymentCard(
+              suggestion: suggestion,
+              youPay: suggestion.from == me,
+              currency: summary.trip.currency,
+              fromAvatar: _avatar(suggestion.from, 40),
+              toAvatar: _avatar(suggestion.to, 40),
+              otherName: _name(
+                suggestion.from == me ? suggestion.to : suggestion.from,
+              ),
+              recipientMethods: suggestion.from == me
+                  ? _member(suggestion.to)?.paymentMethods
+                  : null,
+              onRecord: () => _recordSettlement(suggestion),
+              onPay: (method, handle) => _openPaymentLink(
+                method,
+                handle,
+                amount: suggestion.amount,
+                currency: summary.trip.currency,
               ),
             ),
-          if (suggestions.isNotEmpty)
-            GroupedSection(
-              header: 'Suggested payments',
-              footer: 'The fewest payments that square everyone up.',
-              children: [
-                for (final suggestion in suggestions)
-                  GroupedRow(
-                    title:
-                        '${_name(suggestion.from)} → ${_name(suggestion.to)}',
-                    value: formatCurrency(suggestion.amount, currency),
-                    valueColor: colors.text,
-                    trailing: TextButton(
-                      onPressed: () => _recordSettlement(context, suggestion),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(44, 32),
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        textStyle: context.buttonLabel(17, FontWeight.w600),
-                      ),
-                      child: const Text('Record'),
-                    ),
-                  ),
-              ],
-            ),
-          if (pending.isNotEmpty)
-            GroupedSection(
-              header: 'Waiting for confirmation',
-              children: [
-                for (final settlement in pending)
-                  _PendingSettlementCard(
-                    settlement: settlement,
-                    summary: summary,
-                    nameOf: _name,
-                    memberOf: _member,
-                    onConfirm: () => _confirmSettlement(context, settlement),
-                    onPay: (method, handle) => _openPaymentLink(
-                      context,
-                      method,
-                      handle,
-                      amount: settlement.amount,
-                      currency: settlement.currency,
-                    ),
-                    onMore: _canModify(settlement)
-                        ? () => _showSettlementActions(context, settlement)
-                        : null,
-                  ),
-              ],
-            ),
+          ),
+        if (pending.isNotEmpty)
           GroupedSection(
-            header: 'Balances',
-            separatorIndent: 56,
+            header: 'Waiting for confirmation',
+            separatorIndent: pairIndent,
+            margin: const EdgeInsets.only(top: 4),
             children: [
-              for (final row in summary.balances)
-                GroupedRow(
-                  leading: MemberAvatar(
-                    memberId: row.memberId,
-                    displayName: row.displayName,
-                    radius: 14,
+              for (final settlement in pending)
+                _PendingSettlementRow(
+                  settlement: settlement,
+                  summary: summary,
+                  who: _who,
+                  memberOf: _member,
+                  avatars: AvatarPair(
+                    first: _avatarWidget(settlement.fromMemberId, 36),
+                    second: _avatarWidget(settlement.toMemberId, 32),
                   ),
-                  title: row.memberId == summary.currentUserId
-                      ? '${row.displayName} (you)'
-                      : row.displayName,
-                  trailing: _BalanceValue(
-                    balance: row.balance,
-                    currency: currency,
+                  onConfirm: () => _confirmSettlement(settlement),
+                  onPay: (method, handle) => _openPaymentLink(
+                    method,
+                    handle,
+                    amount: settlement.amount,
+                    currency: settlement.currency,
                   ),
+                  onMore: _canModify(settlement)
+                      ? () => _showSettlementActions(settlement)
+                      : null,
                 ),
             ],
           ),
-          // Free-form escape hatch: any payer, any recipient, any amount —
-          // for money that moved outside the suggested pairings.
-          if (summary.members.length > 1)
-            GroupedSection(
-              children: [
-                GroupedRow(
-                  title: 'Record a different payment',
-                  titleColor: colors.accent,
-                  onTap: () => _recordSettlement(context),
+        if (others.isNotEmpty)
+          GroupedSection(
+            header: mine.isEmpty ? 'Payments' : 'Everyone else',
+            separatorIndent: pairIndent,
+            margin: const EdgeInsets.only(top: 4),
+            children: [
+              for (final suggestion in others)
+                _PairRow(
+                  avatars: AvatarPair(
+                    first: _avatarWidget(suggestion.from, 36),
+                    second: _avatarWidget(suggestion.to, 32),
+                  ),
+                  title:
+                      '${_name(suggestion.from)} pays ${_name(suggestion.to)}',
+                  subtitle: 'Not paid yet',
+                  amount: formatCurrency(
+                    suggestion.amount,
+                    summary.trip.currency,
+                  ),
+                  onTap: () => _recordSettlement(suggestion),
                 ),
-              ],
+            ],
+          ),
+        // Free-form escape hatch: any payer, any recipient, any amount —
+        // for money that moved outside the suggested pairings.
+        if (summary.members.length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(kPageGutter, 16, kPageGutter, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FillButton(
+                label: 'Record a different payment',
+                icon: Icons.add_rounded,
+                fontSize: 15,
+                compact: true,
+                onPressed: () => _recordSettlement(),
+              ),
             ),
-          if (confirmed.isNotEmpty)
-            GroupedSection(
-              header: 'History',
+          ),
+        SectionHeading(
+          'Paid',
+          padding: const EdgeInsets.fromLTRB(kPageGutter, 30, kPageGutter, 4),
+        ),
+        if (confirmed.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: kPageGutter),
+            child: Text(
+              'Payments show up here once someone marks one as paid.',
+              style: TextStyle(
+                fontSize: 15,
+                height: 20 / 15,
+                color: colors.text2,
+              ),
+            ),
+          )
+        else
+          GroupedSection(
+            separatorIndent: pairIndent,
+            margin: EdgeInsets.zero,
+            children: [
+              for (final settlement in confirmed)
+                _PairRow(
+                  avatars: AvatarPair(
+                    first: _avatarWidget(settlement.fromMemberId, 36),
+                    second: _avatarWidget(settlement.toMemberId, 32),
+                  ),
+                  title:
+                      '${_who(settlement.fromMemberId)} paid '
+                      '${_who(settlement.toMemberId, lower: true)}',
+                  subtitle:
+                      (settlement.note != null && settlement.note!.isNotEmpty)
+                      ? settlement.note!
+                      : (formatShortDate(settlement.createdAt) ?? ''),
+                  amount: formatCurrency(
+                    settlement.amount,
+                    settlement.currency,
+                  ),
+                  // Only those allowed to edit/delete get the tap target.
+                  onTap: _canModify(settlement)
+                      ? () => _showSettlementActions(settlement)
+                      : null,
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  PersonAvatar _avatarWidget(String memberId, double size) => PersonAvatar(
+    name: _who(memberId),
+    color: PersonColors.of(memberId),
+    size: size,
+  );
+}
+
+/// Your own suggested payment, as a fill card: who → who, the amount, and
+/// the one action ("Mark as paid" / "Record payment"). When you're paying
+/// and the recipient has payment handles, their preferred one is a
+/// secondary button.
+class _YourPaymentCard extends StatelessWidget {
+  final SettlementSuggestion suggestion;
+  final bool youPay;
+  final String currency;
+  final Widget fromAvatar;
+  final Widget toAvatar;
+  final String otherName;
+  final PaymentMethods? recipientMethods;
+  final VoidCallback onRecord;
+  final void Function(String method, String handle) onPay;
+
+  const _YourPaymentCard({
+    required this.suggestion,
+    required this.youPay,
+    required this.currency,
+    required this.fromAvatar,
+    required this.toAvatar,
+    required this.otherName,
+    required this.recipientMethods,
+    required this.onRecord,
+    required this.onPay,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final methods = recipientMethods;
+    final payKeys = methods == null ? const <String>[] : methods.orderedKeys;
+    String label(String method) => switch (method) {
+      'venmo' => 'Venmo',
+      'paypal' => 'PayPal',
+      _ => 'Zelle',
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.fill,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              fromAvatar,
+              const SizedBox(width: 8),
+              Icon(Icons.arrow_forward_rounded, size: 22, color: colors.text2),
+              const SizedBox(width: 8),
+              toAvatar,
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(
+            youPay ? 'You pay $otherName' : '$otherName pays you',
+            style: TextStyle(
+              fontSize: 17,
+              height: 22 / 17,
+              color: colors.text2,
+            ),
+          ),
+          Text(
+            formatCurrency(suggestion.amount, currency),
+            style: moneyStyle(size: 44, height: 50 / 44, letterSpacing: -0.8),
+          ),
+          const SizedBox(height: 16),
+          InkButton(
+            label: youPay ? 'Mark as paid' : 'Record payment',
+            onPressed: onRecord,
+          ),
+          if (youPay && payKeys.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
               children: [
-                for (final settlement in confirmed)
-                  GroupedRow(
-                    title:
-                        '${_name(settlement.fromMemberId)} paid '
-                        '${_name(settlement.toMemberId)}',
-                    subtitle:
-                        (settlement.note != null && settlement.note!.isNotEmpty)
-                        ? settlement.note
-                        : formatShortDate(settlement.createdAt),
-                    value: formatCurrency(
-                      settlement.amount,
-                      settlement.currency,
-                    ),
-                    // Only those allowed to edit/delete get the tap target.
-                    onTap: _canModify(settlement)
-                        ? () => _showSettlementActions(context, settlement)
-                        : null,
+                for (final method in payKeys)
+                  FillButton(
+                    label: method == 'zelle'
+                        ? 'Copy Zelle'
+                        : 'Pay with ${label(method)}',
+                    icon: method == 'zelle'
+                        ? Icons.copy_rounded
+                        : Icons.open_in_new_rounded,
+                    fontSize: 15,
+                    compact: true,
+                    background: colors.bg,
+                    onPressed: () => onPay(method, methods!.handleFor(method)!),
                   ),
               ],
             ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// "owes $12.00" (orange) / "gets $12.00" (green) / "settled".
-class _BalanceValue extends StatelessWidget {
-  final double balance;
-  final String currency;
+/// Avatar pair + "Maya pays Jordan" / status + amount.
+class _PairRow extends StatelessWidget {
+  final Widget avatars;
+  final String title;
+  final String subtitle;
+  final String amount;
+  final VoidCallback? onTap;
 
-  const _BalanceValue({required this.balance, required this.currency});
+  const _PairRow({
+    required this.avatars,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    if (balance.abs() <= 0.01) {
-      return Text(
-        'settled',
-        style: TextStyle(fontSize: 17, color: colors.text2),
-      );
-    }
-    final owed = balance > 0;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Text(
-          owed ? 'gets ' : 'owes ',
-          style: TextStyle(fontSize: 15, color: colors.text2),
-        ),
-        AnimatedAmount(
-          amount: balance.abs(),
-          currency: currency,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: owed ? colors.green : colors.orange,
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(kPageGutter, 10, kPageGutter, 10),
+          child: Row(
+            children: [
+              avatars,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 17, height: 22 / 17),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 20 / 15,
+                          color: colors.text2,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                amount,
+                style: moneyStyle(size: 17, weight: FontWeight.w500),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
 
-class _PendingSettlementCard extends StatelessWidget {
+class _PendingSettlementRow extends StatelessWidget {
   final Settlement settlement;
   final TripSummary summary;
-  final String Function(String memberId) nameOf;
+  final String Function(String memberId, {bool lower}) who;
   final TripMember? Function(String memberId) memberOf;
+  final Widget avatars;
   final VoidCallback onConfirm;
   final void Function(String method, String handle) onPay;
 
   /// Opens edit/delete actions; null when the viewer isn't allowed.
   final VoidCallback? onMore;
 
-  const _PendingSettlementCard({
+  const _PendingSettlementRow({
     required this.settlement,
     required this.summary,
-    required this.nameOf,
+    required this.who,
     required this.memberOf,
+    required this.avatars,
     required this.onConfirm,
     required this.onPay,
     this.onMore,
@@ -467,6 +651,7 @@ class _PendingSettlementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final currentUserId = summary.currentUserId;
     final isPayer = settlement.fromMemberId == currentUserId;
     final canConfirm =
@@ -477,108 +662,107 @@ class _PendingSettlementCard extends StatelessWidget {
 
     final payButtons = <Widget>[];
     if (isPayer && recipientMethods != null) {
-      // Preferred method first, and visually loudest — "pay this person
-      // through this method" should be a single obvious tap.
-      final ordered = recipientMethods.orderedKeys;
-      for (var i = 0; i < ordered.length; i++) {
-        final method = ordered[i];
+      // Preferred method first — "pay this person through this method"
+      // should be a single obvious tap.
+      for (final method in recipientMethods.orderedKeys) {
         final handle = recipientMethods.handleFor(method)!;
-        final icon = method == 'venmo'
-            ? Icons.bolt_rounded
-            : method == 'paypal'
-            ? Icons.account_balance_wallet_rounded
-            : Icons.copy_rounded;
         final label = method == 'venmo'
             ? 'Venmo'
             : method == 'paypal'
             ? 'PayPal'
             : 'Zelle';
-        final isPreferred = i == 0 && recipientMethods.primary == method;
         payButtons.add(
-          isPreferred
-              ? FilledButton.icon(
-                  onPressed: () => onPay(method, handle),
-                  icon: Icon(icon, size: 16),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    textStyle: context.buttonLabel(15, FontWeight.w600),
-                  ),
-                  label: Text('Pay with $label'),
-                )
-              : OutlinedButton.icon(
-                  onPressed: () => onPay(method, handle),
-                  icon: Icon(icon, size: 16),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    textStyle: context.buttonLabel(15, FontWeight.w600),
-                  ),
-                  label: Text(label),
-                ),
+          FillButton(
+            label: method == 'zelle' ? 'Copy Zelle' : 'Pay with $label',
+            height: 36,
+            fontSize: 15,
+            compact: true,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            onPressed: () => onPay(method, handle),
+          ),
         );
       }
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${nameOf(settlement.fromMemberId)} → '
-                  '${nameOf(settlement.toMemberId)}',
-                  style: const TextStyle(fontSize: 17),
-                ),
-              ),
-              Text(
-                formatCurrency(settlement.amount, settlement.currency),
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: kTabularFigures,
-                ),
-              ),
-              if (onMore != null)
-                IconButton(
-                  onPressed: onMore,
-                  icon: const Icon(Icons.more_horiz_rounded, size: 22),
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'Edit or delete',
-                )
-              else
-                const SizedBox(width: 8),
-            ],
-          ),
-          if (settlement.note != null && settlement.note!.isNotEmpty)
-            Text(
-              settlement.note!,
-              style: TextStyle(fontSize: 15, color: context.colors.text2),
-            ),
-          if (payButtons.isNotEmpty || canConfirm) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ...payButtons,
-                if (canConfirm)
-                  OutlinedButton(
-                    onPressed: onConfirm,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      textStyle: context.buttonLabel(15, FontWeight.w600),
-                    ),
-                    child: const Text('Confirm received'),
+    return InkWell(
+      onTap: onMore,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(kPageGutter, 10, kPageGutter, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            avatars,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${who(settlement.fromMemberId)} paid '
+                          '${who(settlement.toMemberId, lower: true)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, height: 22 / 17),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        formatCurrency(settlement.amount, settlement.currency),
+                        style: moneyStyle(size: 17, weight: FontWeight.w500),
+                      ),
+                    ],
                   ),
-              ],
+                  Text(
+                    (settlement.note != null && settlement.note!.isNotEmpty)
+                        ? settlement.note!
+                        : 'Not confirmed yet',
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 20 / 15,
+                      color: colors.text2,
+                    ),
+                  ),
+                  if (payButtons.isNotEmpty || canConfirm) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ...payButtons,
+                        if (canConfirm)
+                          Material(
+                            color: colors.ink,
+                            shape: const StadiumBorder(),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: onConfirm,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  'Confirm received',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.onInk,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -747,61 +931,38 @@ class _RecordSettlementSheetState extends State<_RecordSettlementSheet> {
       const SizedBox(height: 8),
       Wrap(
         spacing: 8,
-        runSpacing: 6,
+        runSpacing: 8,
         children: [
           for (var i = 0; i < ordered.length; i++)
-            (i == 0 && resolvedMethods.primary == ordered[i])
-                ? FilledButton.tonalIcon(
-                    onPressed: () => onPay(
-                      ordered[i],
-                      resolvedMethods.handleFor(ordered[i])!,
-                      _enteredAmount,
-                    ),
-                    icon: Icon(
-                      ordered[i] == 'venmo'
-                          ? Icons.bolt_rounded
-                          : ordered[i] == 'paypal'
-                          ? Icons.account_balance_wallet_rounded
-                          : Icons.copy_rounded,
-                      size: 16,
-                    ),
-                    label: Text(
-                      '${ordered[i] == 'venmo'
-                          ? 'Venmo'
-                          : ordered[i] == 'paypal'
-                          ? 'PayPal'
-                          : 'Zelle'} · preferred',
-                    ),
-                  )
-                : OutlinedButton.icon(
-                    onPressed: () => onPay(
-                      ordered[i],
-                      resolvedMethods.handleFor(ordered[i])!,
-                      _enteredAmount,
-                    ),
-                    icon: Icon(
-                      ordered[i] == 'venmo'
-                          ? Icons.bolt_rounded
-                          : ordered[i] == 'paypal'
-                          ? Icons.account_balance_wallet_rounded
-                          : Icons.copy_rounded,
-                      size: 16,
-                    ),
-                    style: OutlinedButton.styleFrom(),
-                    label: Text(
-                      ordered[i] == 'venmo'
-                          ? 'Venmo'
-                          : ordered[i] == 'paypal'
-                          ? 'PayPal'
-                          : 'Zelle',
-                    ),
-                  ),
+            FillButton(
+              label: [
+                switch (ordered[i]) {
+                  'venmo' => 'Venmo',
+                  'paypal' => 'PayPal',
+                  _ => 'Zelle',
+                },
+                if (i == 0 && resolvedMethods.primary == ordered[i])
+                  'preferred',
+              ].join(' · '),
+              icon: ordered[i] == 'zelle'
+                  ? Icons.copy_rounded
+                  : Icons.open_in_new_rounded,
+              height: 36,
+              fontSize: 15,
+              compact: true,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              onPressed: () => onPay(
+                ordered[i],
+                resolvedMethods.handleFor(ordered[i])!,
+                _enteredAmount,
+              ),
+            ),
         ],
       ),
-      const SizedBox(height: 4),
+      const SizedBox(height: 6),
       Text(
         'Send the money there, then record it below so balances update.',
-        style: TextStyle(fontSize: 12, color: context.colors.text2),
+        style: TextStyle(fontSize: 13, color: context.colors.text2),
       ),
     ];
   }
@@ -874,7 +1035,7 @@ class _RecordSettlementSheetState extends State<_RecordSettlementSheet> {
           children: [
             Text(
               _isEditing ? 'Edit payment' : 'Record a payment',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: sectionHeadingStyle(context),
             ),
             const SizedBox(height: 4),
             if (_isFreeForm) ...[
@@ -885,13 +1046,13 @@ class _RecordSettlementSheetState extends State<_RecordSettlementSheet> {
               ),
               const SizedBox(height: 12),
               _memberDropdown(
-                label: 'FROM',
+                label: 'From',
                 value: _fromMemberId,
                 onChanged: (value) => setState(() => _fromMemberId = value),
               ),
               const SizedBox(height: 8),
               _memberDropdown(
-                label: 'TO',
+                label: 'To',
                 value: _toMemberId,
                 onChanged: (value) => setState(() => _toMemberId = value),
               ),
@@ -933,7 +1094,11 @@ class _RecordSettlementSheetState extends State<_RecordSettlementSheet> {
               controller: _noteController,
               enabled: !_saving,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Note (optional)'),
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: 'Note (optional)',
+                counterText: '',
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
@@ -943,18 +1108,10 @@ class _RecordSettlementSheetState extends State<_RecordSettlementSheet> {
               ),
             ],
             const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(_isEditing ? 'Save changes' : 'Record payment'),
+            InkButton(
+              label: _isEditing ? 'Save changes' : 'Record payment',
+              loading: _saving,
+              onPressed: _save,
             ),
           ],
         ),
