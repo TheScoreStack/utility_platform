@@ -11,25 +11,29 @@ import 'harmony/harmony_module_screen.dart';
 class ModuleDefinition {
   final String id;
   final String name;
+
+  /// Tile / nav label on the home screen, matching the web ("Trips",
+  /// "Atlas", "Meet", "Harmony").
+  final String shortName;
   final String description;
 
-  /// Invite-only modules stay off the hub for accounts without access.
+  /// Invite-only modules stay off the hub for accounts without access; when
+  /// unlocked they sit in the home screen's "Work" section.
   final bool restricted;
   final List<String> tags;
-  final IconData icon;
 
-  /// Fill of the hub's icon tile (white glyph on top).
-  final Color tint;
+  /// Monochrome glyph for the home tile (drawn in ink).
+  final IconData icon;
   final WidgetBuilder builder;
 
   const ModuleDefinition({
     required this.id,
     required this.name,
+    required this.shortName,
     required this.description,
     this.restricted = false,
     required this.tags,
     required this.icon,
-    required this.tint,
     required this.builder,
   });
 }
@@ -38,19 +42,31 @@ final List<ModuleDefinition> registeredModules = [
   ModuleDefinition(
     id: 'group-expenses',
     name: 'Group Expenses',
+    shortName: 'Trips',
     description: 'Split trip costs and settle up',
     tags: ['travel', 'finance', 'receipts'],
-    icon: Icons.currency_exchange_rounded,
-    tint: const Color(0xFF34C759),
+    icon: Icons.receipt_long_outlined,
     builder: (_) => const GroupExpensesScreen(),
+  ),
+  ModuleDefinition(
+    id: 'atlas',
+    name: 'Atlas',
+    shortName: 'Atlas',
+    description: "Every place you've been, on one map.",
+    tags: ['travel', 'map'],
+    icon: Icons.public_rounded,
+    // The map is designed dark-on-dark; it keeps the round-1 dark theme
+    // until Atlas gets its own pass.
+    builder: (_) =>
+        Theme(data: AppTheme.atlas(), child: const AtlasHomeScreen()),
   ),
   ModuleDefinition(
     id: 'meet',
     name: 'Stack Meet',
+    shortName: 'Meet',
     description: 'Find a time that works for everyone',
     tags: ['scheduling', 'groups', 'time'],
-    icon: Icons.event_available_rounded,
-    tint: const Color(0xFFFF9500),
+    icon: Icons.calendar_month_outlined,
     builder: (_) => MeetHomeScreen(
       // Mirrors how GroupExpensesScreen wires its ApiClient: shared backend
       // origin from AppConfig, Cognito bearer tokens from AuthService.
@@ -62,25 +78,13 @@ final List<ModuleDefinition> registeredModules = [
     ),
   ),
   ModuleDefinition(
-    id: 'atlas',
-    name: 'Atlas',
-    description: "Every place you've been, on one map.",
-    tags: ['travel', 'map'],
-    icon: Icons.public,
-    tint: const Color(0xFF007AFF),
-    // The map is designed dark-on-dark; it keeps the dark theme until Atlas
-    // gets its own plain-native pass.
-    builder: (_) =>
-        Theme(data: AppTheme.dark(), child: const AtlasHomeScreen()),
-  ),
-  ModuleDefinition(
     id: 'harmony-ledger',
     name: 'Harmony Collective',
+    shortName: 'Harmony',
     description: 'Ledger, statements and balances',
     restricted: true,
     tags: ['finance', 'ledger', 'private'],
-    icon: Icons.volunteer_activism_rounded,
-    tint: const Color(0xFFFF2D55),
+    icon: Icons.article_outlined,
     builder: (_) => const HarmonyModuleScreen(),
   ),
 ];

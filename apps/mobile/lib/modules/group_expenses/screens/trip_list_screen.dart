@@ -164,25 +164,42 @@ class _TripListScreenState extends State<TripListScreen> {
   @override
   Widget build(BuildContext context) {
     final actions = [
-      IconButton(
-        icon: const Icon(Icons.group_add_outlined),
-        tooltip: 'Join a trip',
-        onPressed: _joinTrip,
-      ),
-      IconButton(
-        icon: const Icon(Icons.account_circle_outlined),
+      FillCircleButton(
+        icon: Icons.person_outline_rounded,
         tooltip: 'Account',
         onPressed: _openAccount,
       ),
-      IconButton(
-        icon: const Icon(Icons.add_rounded, size: 28),
+      const SizedBox(width: 8),
+      FillCircleButton(
+        icon: Icons.group_add_outlined,
+        tooltip: 'Join a trip',
+        onPressed: _joinTrip,
+      ),
+      const SizedBox(width: 8),
+      FillCircleButton(
+        icon: Icons.add_rounded,
         tooltip: 'New trip',
+        iconSize: 24,
         onPressed: _loading ? null : _createTrip,
       ),
     ];
     if (_loading || (_error != null && _trips == null)) {
       return Scaffold(
-        appBar: AppBar(actions: actions),
+        appBar: AppBar(
+          toolbarHeight: 44,
+          automaticallyImplyLeading: false,
+          leadingWidth: 120,
+          leading: Navigator.of(context).canPop()
+              ? const Padding(
+                  padding: EdgeInsets.only(left: 6),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: PlainBackButton(label: 'Home'),
+                  ),
+                )
+              : null,
+          actions: [...actions, const SizedBox(width: 14)],
+        ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : _ErrorState(message: _error!, onRetry: _load),
@@ -190,6 +207,7 @@ class _TripListScreenState extends State<TripListScreen> {
     }
     return LargeTitleScaffold(
       title: 'Trips',
+      backLabel: 'Home',
       actions: actions,
       onRefresh: _load,
       children: _buildRows(),
@@ -262,7 +280,7 @@ class _TripListScreenState extends State<TripListScreen> {
     final trips = _trips ?? const <TripListItem>[];
     if (trips.isEmpty) {
       return [
-        const SizedBox(height: 120),
+        const SizedBox(height: 96),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32),
           child: Text(
@@ -272,49 +290,60 @@ class _TripListScreenState extends State<TripListScreen> {
             style: TextStyle(fontSize: 17, color: context.colors.text2),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         Center(
-          child: FilledButton(
-            onPressed: _createTrip,
-            child: const Text('New trip'),
+          child: SizedBox(
+            width: 200,
+            child: InkButton(
+              label: 'New trip',
+              icon: Icons.add_rounded,
+              onPressed: _createTrip,
+            ),
           ),
         ),
       ];
     }
+    const indent = kPageGutter + 40 + 12;
     final active = trips.where((t) => t.trip.archivedAt == null).toList();
     final archived = trips.where((t) => t.trip.archivedAt != null).toList();
     return [
+      const SizedBox(height: 14),
       if (active.isNotEmpty)
         GroupedSection(
+          separatorIndent: indent,
+          margin: EdgeInsets.zero,
           children: [
             for (final item in active)
               _TripRow(item: item, onTap: () => _openTrip(item)),
           ],
         ),
-      if (archived.isNotEmpty)
-        GroupedSection(
-          children: [
-            GroupedRow(
-              title: 'Archived',
-              value: '${archived.length}',
-              trailing: Icon(
-                _showArchived
-                    ? Icons.keyboard_arrow_up_rounded
-                    : Icons.keyboard_arrow_down_rounded,
-                color: context.colors.text3,
-              ),
-              onTap: () => setState(() => _showArchived = !_showArchived),
+      if (archived.isNotEmpty) ...[
+        SectionHeading(
+          'Archived',
+          trailing: TextButton(
+            onPressed: () => setState(() => _showArchived = !_showArchived),
+            style: TextButton.styleFrom(
+              textStyle: context.buttonLabel(17),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
             ),
-            if (_showArchived)
+            child: Text(_showArchived ? 'Hide' : 'Show ${archived.length}'),
+          ),
+        ),
+        if (_showArchived)
+          GroupedSection(
+            separatorIndent: indent,
+            margin: EdgeInsets.zero,
+            children: [
               for (final item in archived)
                 _TripRow(item: item, onTap: () => _openTrip(item)),
-          ],
-        ),
+            ],
+          ),
+      ],
     ];
   }
 }
 
-/// One trip: name, dates, and where you stand.
+/// One trip: calendar tile, name, dates, and where you stand.
 class _TripRow extends StatelessWidget {
   final TripListItem item;
   final VoidCallback onTap;
@@ -326,66 +355,43 @@ class _TripRow extends StatelessWidget {
     final colors = context.colors;
     final trip = item.trip;
     final currency = trip.currency;
-    final String? caption;
-    final String value;
-    final Color valueColor;
-    if (item.owedToYou > 0) {
-      caption = 'you’re owed';
-      value = formatCurrency(item.owedToYou, currency);
-      valueColor = colors.green;
-    } else if (item.outstandingBalance > 0) {
-      caption = 'you owe';
-      value = formatCurrency(item.outstandingBalance, currency);
-      valueColor = colors.orange;
+    final Widget trailing;
+    if (item.owedToYou > 0.005) {
+      trailing = Text(
+        formatCurrency(item.owedToYou, currency),
+        style: moneyStyle(size: 17, color: colors.owed),
+      );
+    } else if (item.outstandingBalance > 0.005) {
+      trailing = Text(
+        formatCurrency(item.outstandingBalance, currency),
+        style: moneyStyle(size: 17, color: colors.owe),
+      );
     } else {
-      caption = null;
-      value = 'Settled';
-      valueColor = colors.text2;
+      trailing = Text(
+        'Settled',
+        style: TextStyle(fontSize: 15, color: colors.text2),
+      );
     }
     final subtitle = [
-      formatDateRange(trip.startDate, trip.endDate) ?? 'No dates',
-      if (item.hasPendingActions) 'Pending payment',
+      formatCompactDateRange(trip.startDate, trip.endDate) ?? 'No dates',
+      if (item.hasPendingActions) 'Payment to confirm',
     ].join(' · ');
-    return GroupedRow(
-      title: trip.name,
-      subtitle: subtitle,
-      subtitleMaxLines: 1,
-      trailing: _Standing(caption: caption, value: value, color: valueColor),
-      chevron: true,
-      onTap: onTap,
-    );
-  }
-}
-
-/// "you owe / $12.00" stacked at the end of a trip row.
-class _Standing extends StatelessWidget {
-  final String? caption;
-  final String value;
-  final Color color;
-
-  const _Standing({this.caption, required this.value, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (caption != null)
-          Text(
-            caption!,
-            style: TextStyle(fontSize: 12, color: context.colors.text2),
-          ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: caption == null ? 15 : 17,
-            fontWeight: caption == null ? FontWeight.w400 : FontWeight.w600,
-            color: color,
-            fontFeatures: kTabularFigures,
-          ),
+    return Semantics(
+      label: item.owedToYou > 0.005
+          ? '${trip.name}, you’re owed'
+          : item.outstandingBalance > 0.005
+          ? '${trip.name}, you owe'
+          : trip.name,
+      child: GroupedRow(
+        leading: CalendarTile(
+          date: DateTime.tryParse(trip.startDate ?? trip.endDate ?? ''),
         ),
-      ],
+        title: trip.name,
+        subtitle: subtitle,
+        subtitleMaxLines: 1,
+        trailing: trailing,
+        onTap: onTap,
+      ),
     );
   }
 }

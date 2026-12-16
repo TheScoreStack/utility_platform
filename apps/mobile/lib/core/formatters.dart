@@ -60,3 +60,62 @@ String formatDayHeader(DateTime day, {DateTime? now}) {
   if (date.year != today.year) return DateFormat.yMMMd().format(date);
   return DateFormat('EEEE, MMM d').format(date);
 }
+
+/// Tight trip date range: `Nov 20 – 23`, `Nov 28 – Dec 2`, with the year
+/// appended (`Jun 2 – 9, 2025`) only outside the current year. A single
+/// bound renders as one date. Null when neither is set.
+String? formatCompactDateRange(
+  String? startDate,
+  String? endDate, {
+  DateTime? now,
+}) {
+  final start = _tryParseDate(startDate);
+  final end = _tryParseDate(endDate);
+  if (start == null && end == null) return null;
+  final year = (now ?? DateTime.now()).year;
+  String withYear(String label, DateTime date) =>
+      date.year == year ? label : '$label, ${date.year}';
+  if (start == null || end == null || DateUtils.isSameDay(start, end)) {
+    final date = (start ?? end)!;
+    return withYear(DateFormat.MMMd().format(date), date);
+  }
+  if (start.year != end.year) {
+    return '${DateFormat.yMMMd().format(start)} – '
+        '${DateFormat.yMMMd().format(end)}';
+  }
+  final endLabel = start.month == end.month
+      ? DateFormat.d().format(end)
+      : DateFormat.MMMd().format(end);
+  return withYear('${DateFormat.MMMd().format(start)} – $endLabel', end);
+}
+
+/// "Jordan", "Jordan and Priya", "Jordan, Priya and Maya",
+/// "Jordan, Priya and 3 others".
+String joinNames(List<String> names) {
+  if (names.isEmpty) return '';
+  if (names.length == 1) return names.first;
+  if (names.length <= 3) {
+    return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+  }
+  return '${names[0]}, ${names[1]} and ${names.length - 2} others';
+}
+
+/// "Three" for 3, up to ten; digits after that.
+String numberWord(int n, {bool capitalized = true}) {
+  const words = [
+    'zero',
+    'one',
+    'two',
+    'three',
+    'four',
+    'five',
+    'six',
+    'seven',
+    'eight',
+    'nine',
+    'ten',
+  ];
+  if (n < 0 || n >= words.length) return '$n';
+  final word = words[n];
+  return capitalized ? '${word[0].toUpperCase()}${word.substring(1)}' : word;
+}

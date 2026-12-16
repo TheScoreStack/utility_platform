@@ -204,100 +204,92 @@ class _MembersScreenState extends State<MembersScreen> {
     final currentUserId = widget.summary.currentUserId;
     final colors = context.colors;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('People')),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 12, bottom: 24),
-        children: [
-          GroupedSection(
-            separatorIndent: 64,
-            children: [
-              for (final member in _members)
-                Builder(
-                  builder: (context) {
-                    final isSelf = member.memberId == currentUserId;
-                    final isTripOwner = member.memberId == _trip.ownerId;
-                    // Owners remove others; everyone else can remove themselves.
-                    final canRemove =
-                        !isTripOwner && (_isOwner ? true : isSelf);
-                    final canClaim = member.placeholder == true;
-                    final busy = _busyMemberId == member.memberId;
-                    final subtitle = [
-                      if (isTripOwner) 'Owner',
-                      if (member.placeholder == true) 'Hasn’t joined yet',
-                      if (member.email != null && member.email!.isNotEmpty)
-                        member.email!,
-                      _methodsSummary(member),
-                    ].join(' · ');
-                    return GroupedRow(
-                      leading: MemberAvatar(
-                        memberId: member.memberId,
-                        displayName: member.displayName,
-                        radius: 18,
-                      ),
-                      title: isSelf
-                          ? '${member.displayName} (you)'
-                          : member.displayName,
-                      subtitle: subtitle,
-                      trailing: busy
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : (canClaim || canRemove)
-                          ? PopupMenuButton<String>(
-                              tooltip: 'Options for ${member.displayName}',
-                              icon: Icon(
-                                Icons.more_horiz_rounded,
-                                color: colors.accent,
-                              ),
-                              enabled: _busyMemberId == null,
-                              position: PopupMenuPosition.under,
-                              onSelected: (value) {
-                                if (value == 'claim') _confirmClaim(member);
-                                if (value == 'remove') _confirmRemove(member);
-                              },
-                              itemBuilder: (_) => [
-                                if (canClaim)
-                                  const PopupMenuItem(
-                                    value: 'claim',
-                                    child: Text('This is me'),
+    return LargeTitleScaffold(
+      title: 'People',
+      backLabel: _trip.name,
+      children: [
+        const SizedBox(height: 14),
+        GroupedSection(
+          separatorIndent: kPageGutter + 36 + 12,
+          margin: EdgeInsets.zero,
+          children: [
+            for (final member in _members)
+              Builder(
+                builder: (context) {
+                  final isSelf = member.memberId == currentUserId;
+                  final isTripOwner = member.memberId == _trip.ownerId;
+                  // Owners remove others; everyone else can remove themselves.
+                  final canRemove = !isTripOwner && (_isOwner ? true : isSelf);
+                  final canClaim = member.placeholder == true;
+                  final busy = _busyMemberId == member.memberId;
+                  final subtitle = [
+                    if (isTripOwner) 'Owner',
+                    if (member.placeholder == true) 'Hasn’t joined yet',
+                    if (member.email != null && member.email!.isNotEmpty)
+                      member.email!,
+                    _methodsSummary(member),
+                  ].join(' · ');
+                  return GroupedRow(
+                    leading: MemberAvatar(
+                      memberId: member.memberId,
+                      displayName: member.displayName,
+                      radius: 18,
+                    ),
+                    title: isSelf
+                        ? '${member.displayName} (you)'
+                        : member.displayName,
+                    subtitle: subtitle,
+                    trailing: busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : (canClaim || canRemove)
+                        ? PopupMenuButton<String>(
+                            tooltip: 'Options for ${member.displayName}',
+                            icon: Icon(
+                              Icons.more_horiz_rounded,
+                              color: colors.ink,
+                            ),
+                            enabled: _busyMemberId == null,
+                            position: PopupMenuPosition.under,
+                            onSelected: (value) {
+                              if (value == 'claim') _confirmClaim(member);
+                              if (value == 'remove') _confirmRemove(member);
+                            },
+                            itemBuilder: (_) => [
+                              if (canClaim)
+                                const PopupMenuItem(
+                                  value: 'claim',
+                                  child: Text('This is me'),
+                                ),
+                              if (canRemove)
+                                PopupMenuItem(
+                                  value: 'remove',
+                                  child: Text(
+                                    isSelf ? 'Leave trip' : 'Remove from trip',
+                                    style: TextStyle(color: colors.red),
                                   ),
-                                if (canRemove)
-                                  PopupMenuItem(
-                                    value: 'remove',
-                                    child: Text(
-                                      isSelf
-                                          ? 'Leave trip'
-                                          : 'Remove from trip',
-                                      style: TextStyle(color: colors.red),
-                                    ),
-                                  ),
-                              ],
-                            )
-                          : null,
-                    );
-                  },
-                ),
-            ],
-          ),
-          GroupedSection(
-            children: [
-              GroupedRow(
-                leading: Icon(
-                  Icons.person_add_alt_outlined,
-                  color: colors.accent,
-                ),
-                title: 'Invite people',
-                titleColor: colors.accent,
-                onTap: () =>
-                    Navigator.of(context).pop(MembersScreenResult.invite),
+                                ),
+                            ],
+                          )
+                        : null,
+                  );
+                },
               ),
-            ],
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(kPageGutter, 20, kPageGutter, 0),
+          child: FillButton(
+            label: 'Invite people',
+            icon: Icons.person_add_alt_outlined,
+            onPressed: () =>
+                Navigator.of(context).pop(MembersScreenResult.invite),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

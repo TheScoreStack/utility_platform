@@ -301,7 +301,7 @@ class _ImportDestinationScreenState extends State<ImportDestinationScreen> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
-        leading: Icon(icon, color: context.colors.accent),
+        leading: Icon(icon, color: context.colors.ink),
         title: Text(title),
         subtitle: Text(
           subtitle,

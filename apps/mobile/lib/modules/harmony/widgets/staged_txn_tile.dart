@@ -119,7 +119,7 @@ class StagedTxnTile extends StatelessWidget {
                   if (txn.suggestedCategory != null)
                     _Badge(
                       label: txn.suggestedCategory!,
-                      color: context.colors.accent,
+                      color: context.colors.ink,
                     ),
                   if (txn.isDuplicate)
                     _Badge(
